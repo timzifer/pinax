@@ -588,6 +588,8 @@ func (s *Screen) osc(q *parse.String) {
 		}
 	case 52:
 		s.clipboard(arg)
+	case 133, 633:
+		s.shellMark(arg, int(n))
 	case 4, 10, 11, 12, 104, 110, 111, 112:
 		s.colorCommand(int(n), arg, q.Bell)
 	}

@@ -181,6 +181,21 @@ func selectAll(t *testing.T, s *Screen, x, y int) {
 		}
 		s.Copy(r)
 	}
+	last := Pos{-1, 0}
+	for _, m := range s.Marks() {
+		if m.Pos.Before(last) || m.Pos.Row >= s.hist.end()+s.rows {
+			t.Fatalf("marks %v", s.Marks())
+		}
+		last = m.Pos
+	}
+	var v Viewer
+	out := v.Show(s, x+1, y+1, x%3)
+	check(t, out)
+	for i := range v.from[1:] {
+		if v.from[i+1].Before(v.from[i]) {
+			t.Fatalf("places in the view: %v", v.from)
+		}
+	}
 	n := 0
 	for r := range s.Find("e", FindOptions{}) {
 		if r.Empty() || !strings.ContainsAny(s.Copy(r), "eE") {
@@ -200,6 +215,7 @@ func FuzzScreen(f *testing.F) {
 	for _, in := range []string{
 		"hello\r\n世界\x1b[2;4r\x1b[3S\x1b[31mx\x1b[J", "\x1b[?69h\x1b[2;5s世世世\x1b[2L\x1b[P\x1b[@",
 		"\x1b[?1049he\u0301\x1b[?1049l\x1b7\x1b8\x1bc", "\x1b[?45h\x1b[?1045h\x1b[99D\x1b[99b\x1b#8",
+		"\x1b]133;A\a$ \x1b]133;B\als 世\r\n\x1b]133;C\aout\r\n\x1b]133;D;1\a\x1b]133;A\a$ ",
 		"\x1b]8;id=a;http://x\x1b\\y\x1b]4;1;rgb:1/2/3\a\x1b[4hzz",
 		"\x1b[?2027h👩\u200d👧\u2764\ufe0f\u2764\ufe0e🇩🇪🇩\x1b[6Gx\u2764\ufe0f\u0915\u094d\u0937\u1100\u1161\u11a8",
 	} {

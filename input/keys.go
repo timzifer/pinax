@@ -327,3 +327,12 @@ func KeyByName(name string) Key {
 	}
 	return NoKey
 }
+
+// Rune returns the character that the key types on a US keyboard without any
+// modifier, or 0.
+func (k Key) Rune() rune {
+	if k < numKeys && keys[k].base >= ' ' {
+		return rune(keys[k].base)
+	}
+	return 0
+}

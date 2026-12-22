@@ -591,6 +591,14 @@ func (s *Screen) eraseDisplay(how int, selective bool) {
 	default:
 		return
 	}
+	if !selective {
+		switch how {
+		case 0:
+			s.eraseMarks(s.g.y, s.g.x)
+		case 2, 22:
+			s.eraseMarks(0, -1)
+		}
+	}
 	for y := lo; y < hi; y++ {
 		s.erase(y, 0, s.cols, selective)
 		if !selective && !s.g.iso {

@@ -198,6 +198,8 @@ func (s *Screen) reflow(cols, y int) {
 	remaining := max(rows-1-y, 0)
 	wraps := 0 // rows from the top of the screen to the cursor that continue a line
 	before := false
+	shell, base := s.marks, s.hist.base
+	shell = follow(shell, base-1, MaxSize, Pos{})
 	for y := range held + rows {
 		var cells []Cell
 		var wrapped bool
@@ -224,6 +226,7 @@ func (s *Screen) reflow(cols, y int) {
 		if n == 0 {
 			// Even if the row before is marked as going on: this one was moved
 			// or cleared since.
+			shell = follow(shell, base+y, MaxSize, Pos{f.to.end() + f.lines, 0})
 			f.lines++
 			before = wrapped
 			continue
@@ -255,6 +258,13 @@ func (s *Screen) reflow(cols, y int) {
 			if !skip {
 				f.put(c)
 			}
+			if len(shell) > 0 && shell[0].Pos.Row == base+y && shell[0].Pos.Col <= x {
+				to := Pos{f.to.end(), f.x}
+				if !f.full && !skip {
+					to.Col--
+				}
+				shell = follow(shell, base+y, x, to)
+			}
 			for i := range marks {
 				if marks[i].y == y && marks[i].x == x {
 					// Marks are done once they are negative.
@@ -264,6 +274,11 @@ func (s *Screen) reflow(cols, y int) {
 					}
 				}
 			}
+		}
+		if f.full {
+			shell = follow(shell, base+y, MaxSize, Pos{f.to.end(), cols})
+		} else {
+			shell = follow(shell, base+y, MaxSize, Pos{f.to.end(), f.x})
 		}
 		if !wrapped {
 			f.lines++
