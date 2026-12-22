@@ -221,20 +221,47 @@ func against(o *Oracle, cols, rows int, in []byte) (d string, same bool, err err
 	if d != "" && onlyBlank(d) && lostSpacer(cols, rows, in) {
 		return "", false, nil
 	}
+	if d != "" && staleWrap(cols, rows, in) {
+		return "", false, nil
+	}
 	return d, true, nil
 }
 
-// onlyBlank reports whether d is only about cells without text and background.
-func onlyBlank(d string) bool {
-	for l := range strings.Lines(d) {
-		if l = strings.TrimSpace(l); l != "" && !blankCell.MatchString(l) {
-			return false
+// staleWrap reports whether a character before the cursor became wide while a
+// wrap was pending although the cursor had left the edge, as after CBT. Ghostty
+// then still wraps before the next character, in the middle of the row.
+func staleWrap(cols, rows int, in []byte) bool {
+	old := screen.Cursor{}
+	for n := range in {
+		c := play(cols, rows, in[:n+1], nil, nil).Cursor()
+		if in[n] >= 0x80 && old.Pending && !c.Pending && c.Y == old.Y && (c.X == old.X+1 || c.X == old.X+2) {
+			return true
 		}
+		old = c
 	}
-	return true
+	return false
 }
 
-var blankCell = regexp.MustCompile(`^(pinax|ghostty)\s+h?\d+,\d+  w[03] \S+ - `)
+// onlyBlank reports whether d is only about cells without text: about their
+// style, and the background of at most one of them.
+func onlyBlank(d string) bool {
+	places := map[string]bool{}
+	for l := range strings.Lines(d) {
+		if l = strings.TrimSpace(l); l == "" {
+			continue
+		}
+		m := blankCell.FindStringSubmatch(l)
+		if m == nil {
+			return false
+		}
+		if m[2] != "-" {
+			places[m[1]] = true
+		}
+	}
+	return len(places) <= 1
+}
+
+var blankCell = regexp.MustCompile(`^(?:pinax|ghostty)\s+(h?\d+,\d+)  w[03] \S+ (\S+) `)
 
 // lostSpacer reports whether there was at some time an empty cell left by a
 // wide character that wrapped, without that character, or by one that did not

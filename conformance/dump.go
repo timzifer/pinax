@@ -98,6 +98,9 @@ func Dump(cols, rows int, in []byte) string {
 // sizeMark is a change of the size in the input. It may be inside a sequence.
 var sizeMark = regexp.MustCompile(`(?s)\x00\x01..`)
 
+// leaves is a way from the alternate screen back to the primary one.
+var leaves = regexp.MustCompile(`\x1b\[\?(47|1047|1049)l`)
+
 var saves = regexp.MustCompile(`\x1b(7|\[s|\[\?104[89]h)`)
 
 // play writes in to a new terminal and changes its size as driver.c does. It
@@ -175,6 +178,10 @@ func dump(cols, rows int, in []byte) (state string, same bool) {
 		same = same && !quirk(s, to)
 		old, _ := s.Size()
 		hidden = hidden || to != old && !s.Mode(7) && s.Alternate()
+		// The driver cannot see whether the primary screen can be compared while
+		// the alternate one hides it. Its cursor can get from there to the
+		// alternate screen again.
+		same = same && !(s.Alternate() && leaves.Match(in[n:]))
 		// Nor does pinax follow what Ghostty does with a saved cursor that is
 		// on such a character or behind the text.
 		if same && !s.Alternate() && saves.Match(sizeMark.ReplaceAll(in[:n], nil)) {
