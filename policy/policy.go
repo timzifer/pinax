@@ -20,12 +20,19 @@ const (
 	// ClipboardWrite and ClipboardRead are OSC 52.
 	ClipboardWrite
 	ClipboardRead
-	// Link is an OSC 8 hyperlink.
+	// Link is an OSC 8 hyperlink to a web page or a mail address (http, https,
+	// mailto).
 	Link
 	// Notification is OSC 9 or OSC 777.
 	Notification
 	// Directory is OSC 7, the working directory.
 	Directory
+	// OtherLink is a hyperlink with any other scheme. What it does depends on
+	// the programs of the user: file runs programs on some systems, and others
+	// have passed options to ssh or a viewer.
+	OtherLink
+
+	numClasses
 )
 
 // A Decision is the answer to a Request.
@@ -57,7 +64,7 @@ type Policy interface {
 
 // A Table is a policy with one decision for each class. A missing class is
 // dropped.
-type Table [Directory + 1]Decision
+type Table [numClasses]Decision
 
 // Decide implements Policy.
 func (t *Table) Decide(r Request) Decision {
@@ -68,8 +75,9 @@ func (t *Table) Decide(r Request) Decision {
 }
 
 // Default returns the strict default. Queries are answered, because programs
-// wait for replies. Titles and screen contents are never reported, the clipboard is never read,
-// and writing to it needs the host's consent.
+// wait for replies. Titles and screen contents are never reported, the clipboard
+// is never read, and writing to it needs the host's consent. Links lead only to
+// web pages and mail addresses.
 func Default() *Table {
 	return &Table{
 		Query:          Allow,

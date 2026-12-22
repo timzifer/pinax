@@ -5,7 +5,8 @@ PNG, GIF and PDF. No cgo, every GOOS/GOARCH including WebAssembly, no allocation
 work and memory budgeted.
 
 > **Status: in development.** The terminal model and the renderer work: parser, screen, scrollback, reflow, grapheme
-> clusters, selection, search, drawing to pixels and PNG, and exact recording. Input encoding, GIF and PDF are to come. See [docs/concept.md](docs/concept.md) for the plan and
+> clusters, selection, search, drawing to pixels and PNG, exact recording, input and the policy. Semantic blocks, GIF
+> and PDF are to come. See [docs/concept.md](docs/concept.md) for the plan and
 > [docs/deviations.md](docs/deviations.md) for differences from xterm and Ghostty.
 
 ![Text styles, box drawing, emoji and colours drawn by pinax](docs/screenshot.png)
@@ -38,6 +39,36 @@ A recording plays back to the same bytes on arm64, amd64, 386 and WebAssembly, a
 A snapshot holds the whole terminal, even in the middle of a sequence, so a session can move to another process. The
 formats are described in [docs/formats.md](docs/formats.md).
 
+## Input
+
+```go
+b = input.AppendKey(b, input.KeyEvent{Key: input.ArrowUp, Mods: input.Ctrl}, input.StateOf(s))
+b = mouse.Append(b, input.MouseEvent{Button: input.Left, Col: 4, Row: 2}, input.StateOf(s))
+b = input.AppendPaste(b, clipboard, input.StateOf(s)) // ask first if input.PasteRuns
+```
+
+The program chooses the encoding: classic keys, xterm's modifyOtherKeys, all of the kitty keyboard protocol, and the
+mouse in every common mode and format. Keys have the names of the browser's `KeyboardEvent.code`.
+
+## Hostile output
+
+What a program prints can come from anyone, so everything that reaches beyond the screen passes a
+[policy](policy/policy.go). By default:
+
+| | |
+|---|---|
+| questions about the terminal | answered in fixed forms that hold nothing the program has sent |
+| title, screen contents, clipboard | never sent to the program |
+| writing the clipboard | only if the host agrees |
+| links | `http`, `https` and `mailto`, with visible characters only |
+| titles, notifications, directory | without control characters and marks that turn text around |
+| files, printing, remote control, moving the window | not implemented |
+
+Replies come as effects, and the host decides whether to send them. It should not wait for the program to read them
+while it holds back the program's output: a program that asks without reading could block both.
+
+`TestAttacks` holds more than 30 known attacks, and `FuzzReplies` checks the first two rows for any output.
+
 ## Speed
 
 A frame of 1920×1080 pixels full of text, at 16 pixels per em, on an Apple M5:
@@ -51,7 +82,8 @@ A frame of 1920×1080 pixels full of text, at 16 pixels per em, on an Apple M5:
 
 | compared with | result |
 |---|---|
-| libghostty-vt 1.4.0, random output | no differences beyond [the documented ones](docs/deviations.md) |
+| libghostty-vt 1.4.0, random output | equal but for [documented cases](docs/deviations.md) in runs of 200,000 inputs; two rare ones are open |
+| libghostty-vt 1.4.0, random keys, mouse events and pasted text in random modes | equal but for documented cases |
 | libghostty-vt 1.4.0, recordings of vim, less, htop, nano, mc, tmux and vttest | equal at 20 points of each, and with changes of the size at random points |
 | libghostty-vt 1.4.0, width of every character of Unicode 18, alone and in clusters | equal |
 | xterm 398, 80 probes | equal but for 5 documented cases |

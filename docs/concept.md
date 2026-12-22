@@ -69,10 +69,10 @@ and asks a policy what to do with each class:
 
 | class | examples | choices |
 |---|---|---|
-| query replies | DA, DSR, DECRQSS, XTVERSION, OSC 10/11 colour queries | answer, answer with fixed values, drop |
+| query replies | DA, DSR, DECRQSS, XTVERSION, OSC 10/11 colour queries | answer, drop; colours and cell size are what the host gave |
 | clipboard | OSC 52 read and write | allow, ask, drop |
-| links | OSC 8 | allow, allow with visible target, drop |
-| notifications | OSC 9, 99, 777 | pass up, drop |
+| links | OSC 8, web and mail apart from all others | allow, drop |
+| notifications | OSC 9, 777; 99 later | pass up, ask, drop |
 | titles, icons | OSC 0/1/2, title reporting | set, set but never report, drop |
 | transfer, graphics | kitty graphics, sixel, iTerm2 file transfer | later: off by default |
 
@@ -126,7 +126,7 @@ Effort: low to medium.
 | recording, replay, snapshots, digests | `pinax/record` | new |
 | semantic blocks, expect API | `pinax/blocks` | new |
 | Unicode: grapheme clusters, cell width, generated tables | `pinax/uni` | new, generated from the Unicode Character Database; `rivo/uniseg` (as lux uses it) as test oracle only |
-| text: font loading, fallback chain, glyph atlas, colour emoji, optional shaping | `pinax/text` | **taken from lux** (`internal/text`, `fonts`); see section 5 |
+| text: font loading, fallback chain, glyph atlas, colour emoji, optional shaping | `pinax/text` | new, after the example of lux; see section 5 |
 | renderer: cells to pixels in bands, cursor, selection, damage-driven redraw | `pinax/render` | new, on stilus |
 | export: PNG, GIF, PDF | `pinax/export` | new; PNG streamed by band (as cera does), PDF through cera's public editor and canvas |
 | conformance: differential fuzzing, vttest/esctest runners, session corpus | `internal/conformance` | new; libghostty-vt through cgo **in tests only**, behind a build tag |
@@ -176,6 +176,9 @@ thread. A full 1080p redraw on one WebAssembly core is the tight case. The first
 numbers.
 
 ## 5. Text handling from lux
+
+> **Decided since:** `text` was written new, on go-text and stilus, and not taken from lux. It imports nothing else of
+> pinax, so lux could use it later. The rest of this section is the original plan.
 
 lux (`internal/text`, about 5,100 lines, and `fonts`) already has what the renderer needs: a glyph atlas (bitmap
 and MSDF, keyed by glyph ID after GSUB, rasterized in the background), shaping through go-text/typesetting and sfnt,

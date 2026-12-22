@@ -30,6 +30,19 @@ These are pinax's own choice:
 | wide cluster in a region of one column, mode 2027 on | stays narrow | moves on without end of the row | no half characters |
 | mark of the empty cell where a wide character wrapped | cleared with the character | in some cases kept or lost | not visible |
 
+Input and links:
+
+| case | pinax | Ghostty | why |
+|---|---|---|---|
+| Enter in newline mode (ANSI mode 20) | CR LF | CR | as xterm |
+| turning off a mouse format that is not on | no effect | back to the first format | as xterm |
+| kitty protocol: Menu, media and volume keys, Hyper and Meta | sent | not sent | in the protocol |
+| mouse buttons 10 and 11 | sent | not sent | as xterm |
+| mouse format 1005 beyond column 2015 | not sent | sent with three bytes | as xterm |
+| U+0080 to U+009F and invalid bytes in pasted text | spaces | kept | hostile input |
+| control characters and direction marks in titles and notifications | removed | kept in part | hostile input |
+| addresses of links with spaces, control or non-ASCII characters | no link | link | OSC 8 wants them encoded |
+
 After a change of the size:
 
 | case | pinax | Ghostty |
@@ -57,6 +70,9 @@ After a change of the size:
 | checksums of DECRQCRA | negated sum of characters, as DEC | depends on version and options | |
 
 DA1, DA2, DA3 and XTVERSION identify pinax and differ by design.
+
+Alt puts an ESC before the text (mode 1036) from the start, as in Ghostty; xterm needs a setting for that. Keys with Ctrl
+that have no control character are sent as `CSI u`, and Shift+Enter as `CSI 27;2;13~`, also as in Ghostty.
 
 ## esctest2
 

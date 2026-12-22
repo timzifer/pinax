@@ -179,6 +179,85 @@ static bool unsure(GhosttyTerminal t, int cols, int rows) {
   return false;
 }
 
+// Input events. With cols 0, rows is 1 for keys, 2 for the mouse and 3 for
+// pasted text. The bytes are a u16 length, output that sets the modes, and the
+// events; the response has a line with the encoding in hexadecimal for each.
+
+static void hex(const char *b, size_t len) {
+  for (size_t i = 0; i < len; i++) put("%02x", (uint8_t)b[i]);
+  put("\n");
+}
+
+#define U16(p) ((p)[0] | (p)[1] << 8)
+
+static void encode(int kind, const uint8_t *in, size_t len) {
+  GhosttyTerminal t;
+  if (len < 2 || ghostty_terminal_new(NULL, &t, 12, 6) != GHOSTTY_SUCCESS) exit(2);
+  const uint8_t *p = in + 2 + U16(in), *end = in + len;
+  ghostty_terminal_vt_write(t, in + 2, U16(in));
+  static char b[1 << 16];
+  size_t n;
+  if (kind == 1) {
+    GhosttyKeyEncoder enc;
+    GhosttyKeyEvent e;
+    ghostty_key_encoder_new(NULL, &enc);
+    ghostty_key_event_new(NULL, &e);
+    ghostty_key_encoder_setopt_from_terminal(enc, t);
+    while (p < end) {
+      ghostty_key_event_set_key(e, U16(p));
+      ghostty_key_event_set_action(e, p[2]);
+      ghostty_key_event_set_mods(e, U16(p + 3));
+      ghostty_key_event_set_consumed_mods(e, U16(p + 5));
+      ghostty_key_event_set_composing(e, p[7]);
+      ghostty_key_event_set_unshifted_codepoint(e, U16(p + 8) | (uint32_t)U16(p + 10) << 16);
+      ghostty_key_event_set_utf8(e, (const char *)p + 13, p[12]);
+      n = 0;
+      ghostty_key_encoder_encode(enc, e, b, sizeof b, &n);
+      hex(b, n);
+      p += 13 + p[12];
+    }
+    ghostty_key_event_free(e);
+    ghostty_key_encoder_free(enc);
+  } else if (kind == 2) {
+    GhosttyMouseEncoder enc;
+    GhosttyMouseEvent e;
+    ghostty_mouse_encoder_new(NULL, &enc);
+    ghostty_mouse_event_new(NULL, &e);
+    ghostty_mouse_encoder_setopt_from_terminal(enc, t);
+    GhosttyMouseEncoderSize size = {.size = sizeof size, .screen_width = 120, .screen_height = 120, .cell_width = 10, .cell_height = 20};
+    ghostty_mouse_encoder_setopt(enc, GHOSTTY_MOUSE_ENCODER_OPT_SIZE, &size);
+    bool on = true;
+    ghostty_mouse_encoder_setopt(enc, GHOSTTY_MOUSE_ENCODER_OPT_TRACK_LAST_CELL, &on);
+    for (; p < end; p += 8) {
+      bool any = p[7];
+      ghostty_mouse_encoder_setopt(enc, GHOSTTY_MOUSE_ENCODER_OPT_ANY_BUTTON_PRESSED, &any);
+      ghostty_mouse_event_set_action(e, p[0]);
+      if (p[1]) ghostty_mouse_event_set_button(e, p[1]);
+      else ghostty_mouse_event_clear_button(e);
+      ghostty_mouse_event_set_mods(e, p[2]);
+      ghostty_mouse_event_set_position(e, (GhosttyMousePosition){(int16_t)U16(p + 3), (int16_t)U16(p + 5)});
+      n = 0;
+      ghostty_mouse_encoder_encode(enc, e, b, sizeof b, &n);
+      hex(b, n);
+    }
+    ghostty_mouse_event_free(e);
+    ghostty_mouse_encoder_free(enc);
+  } else {
+    bool bracketed = mode_on(t, 2004, false);
+    n = 0;
+    ghostty_paste_encode((char *)p, end - p, bracketed, b, sizeof b, &n);
+    hex(b, n);
+  }
+  ghostty_terminal_free(t);
+}
+
+static void respond(void) {
+  uint8_t n[4] = {out_len, out_len >> 8, out_len >> 16, out_len >> 24};
+  fwrite(n, 1, 4, stdout);
+  fwrite(out, 1, out_len, stdout);
+  fflush(stdout);
+}
+
 int main(void) {
   static uint8_t head[8];
   uint8_t *in = NULL;
@@ -188,6 +267,12 @@ int main(void) {
     size_t len = head[4] | head[5] << 8 | head[6] << 16 | (size_t)head[7] << 24;
     if (len > cap) in = realloc(in, cap = len);
     if (fread(in, 1, len, stdin) != len) return 1;
+    if (cols == 0) {
+      out_len = 0;
+      encode(rows, in, len);
+      respond();
+      continue;
+    }
     GhosttyTerminal t;
     if (ghostty_terminal_new(NULL, &t, cols, rows) != GHOSTTY_SUCCESS) return 2;
     replies_len = 0;
@@ -208,10 +293,7 @@ int main(void) {
     ghostty_terminal_vt_write(t, in + done, len - done);
     dump(t, cols, rows, doubt, hidden);
     ghostty_terminal_free(t);
-    uint8_t n[4] = {out_len, out_len >> 8, out_len >> 16, out_len >> 24};
-    fwrite(n, 1, 4, stdout);
-    fwrite(out, 1, out_len, stdout);
-    fflush(stdout);
+    respond();
   }
   return 0;
 }

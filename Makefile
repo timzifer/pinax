@@ -21,6 +21,7 @@ fuzz:
 	go test ./screen -run '^$$' -fuzz FuzzScreen -fuzztime $(FUZZTIME)
 	go test ./screen -run '^$$' -fuzz FuzzRestore -fuzztime $(FUZZTIME) -fuzzminimizetime 5x
 	go test ./record -run '^$$' -fuzz FuzzOpen -fuzztime $(FUZZTIME) -fuzzminimizetime 5x
+	go test ./screen -run '^$$' -fuzz FuzzReplies -fuzztime $(FUZZTIME) -fuzzminimizetime 5x
 	go test ./text -run '^$$' -fuzz FuzzParse -fuzztime $(FUZZTIME) -fuzzminimizetime 5x
 
 bench:
