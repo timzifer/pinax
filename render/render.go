@@ -7,6 +7,7 @@ package render
 
 import (
 	"image"
+	"image/color"
 	"runtime"
 	"sync"
 	"unicode/utf8"
@@ -216,8 +217,8 @@ func (r *Renderer) background(s *screen.Screen) uint32 {
 	return r.colors[screen.Background]
 }
 
-// look finds out how every cell looks, into r.now.
-func (r *Renderer) look(s *screen.Screen, v View) {
+// load takes the colours of the host and those the program has changed.
+func (r *Renderer) load(s *screen.Screen) {
 	for i := range r.colors {
 		if cr, cg, cb, ok := s.ColorOverride(i); ok {
 			r.colors[i] = pack(screen.RGB(cr, cg, cb))
@@ -225,6 +226,28 @@ func (r *Renderer) look(s *screen.Screen, v View) {
 			r.colors[i] = pack(r.opt.Colors[i])
 		}
 	}
+}
+
+// Colors are what a style looks like: its text, what is behind it, and its
+// underline.
+type Colors struct{ Text, Back, Underline color.RGBA }
+
+// Styles returns a function that tells the colours of the styles of s, for
+// something other than Draw that shows a terminal. It is valid until the next
+// use of the Renderer.
+func (r *Renderer) Styles(s *screen.Screen) func(screen.Style) Colors {
+	r.load(s)
+	reverse := s.Mode(5)
+	rgba := func(c uint32) color.RGBA { return color.RGBA{uint8(c), uint8(c >> 8), uint8(c >> 16), 255} }
+	return func(st screen.Style) Colors {
+		l := r.style(st, reverse)
+		return Colors{rgba(l.fg), rgba(l.bg), rgba(l.line)}
+	}
+}
+
+// look finds out how every cell looks, into r.now.
+func (r *Renderer) look(s *screen.Screen, v View) {
+	r.load(s)
 	first, end := s.Rows()
 	top := max(end-r.rows-max(v.Back, 0), first)
 	reverse := s.Mode(5)

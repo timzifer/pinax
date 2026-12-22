@@ -382,6 +382,14 @@ func (p *Player) Time() time.Duration { return p.now }
 // Duration returns the time of the last event.
 func (p *Player) Duration() time.Duration { return p.end }
 
+// NextTime returns the time of the next event, and false at the end.
+func (p *Player) NextTime() (time.Duration, bool) {
+	if !p.ahead && p.at >= p.size || p.peek() != nil {
+		return 0, false
+	}
+	return p.now + p.delta, true
+}
+
 // Truncated reports whether the recording ends in the middle of an event.
 func (p *Player) Truncated() bool { return p.truncated }
 

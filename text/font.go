@@ -16,6 +16,7 @@ import (
 type Font struct {
 	font  *font.Font
 	color bool
+	data  []byte
 }
 
 // Parse reads a TrueType or OpenType file, which may be a collection of several
@@ -102,6 +103,9 @@ func parse(data []byte) ([]*Font, error) {
 	out := make([]*Font, len(faces))
 	for i, f := range faces {
 		out[i] = &Font{font: f.Font, color: f.COLR != nil}
+		if len(faces) == 1 && string(data[:4]) != "ttcf" {
+			out[i].data = data
+		}
 		for _, r := range "😀❤🏠" {
 			if g, ok := f.NominalGlyph(r); ok {
 				_, bitmap := f.GlyphDataBitmap(g)
@@ -112,6 +116,10 @@ func parse(data []byte) ([]*Font, error) {
 	}
 	return out, nil
 }
+
+// Data returns the file the font was read from, to embed it in a document, or
+// nil if it is one of a collection. It must not be changed.
+func (f *Font) Data() []byte { return f.data }
 
 // Name returns the name of the font's family.
 func (f *Font) Name() string { return f.font.Describe().Family }
