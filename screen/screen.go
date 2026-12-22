@@ -93,6 +93,9 @@ const (
 	ClipboardWrite
 	// ClipboardRead asks for the clipboard named in Title.
 	ClipboardRead
+	// Marked says that Marks has a new last entry. Data is its letter in OSC
+	// 133: A, B, C or D.
+	Marked
 )
 
 // An Effect is something the model asks of its host.
@@ -201,6 +204,7 @@ type Screen struct {
 	titles [][2][]byte // titles and icon names saved by CSI 22 t
 
 	title, icon, dir []byte
+	marks            []Mark // in order
 	colors           colors
 
 	styles   table[Style]
@@ -377,6 +381,7 @@ func (s *Screen) reset() {
 	s.titles = nil
 	s.title, s.icon, s.dir = s.title[:0], s.icon[:0], s.dir[:0]
 	s.colors = colors{}
+	s.marks = s.marks[:0]
 	s.penOK = false
 	s.resetMargins()
 	s.damageAll()

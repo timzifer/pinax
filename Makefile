@@ -29,6 +29,7 @@ bench:
 
 oracle: ## build the containers the comparisons run in
 	docker build -t $(GHOSTTY_IMAGE) conformance/ghostty
+	docker build -t pinax-shells conformance/shells
 
 corpus: ## record the programs of the corpus again
 	docker build -t pinax-corpus conformance/corpus

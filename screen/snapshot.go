@@ -107,6 +107,7 @@ func (s *Screen) AppendSnapshot(b []byte) []byte {
 	for _, c := range s.colors.val {
 		e.num(int(c))
 	}
+	e.marks(s.marks)
 	return e.b
 }
 
@@ -428,6 +429,7 @@ func (d *decoder) screen(s *Screen) {
 		d.must(c == 0 || c>>24 == colorRGB>>24)
 		s.colors.val[i] = c
 	}
+	d.marks(s)
 }
 
 func (d *decoder) modes() modeSet {

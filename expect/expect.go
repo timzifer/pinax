@@ -1,0 +1,266 @@
+// Package expect drives a program in a terminal: it types, waits until the
+// screen shows something, and reads it. It is made for tests of terminal
+// programs and for tools that run commands.
+//
+// The program may be anything that reads and writes bytes, such as the master
+// side of a PTY. pinax does not start programs.
+package expect
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+	"sync"
+
+	"github.com/timzifer/pinax/blocks"
+	"github.com/timzifer/pinax/input"
+	"github.com/timzifer/pinax/screen"
+)
+
+// ErrClosed means that the output of the program ended before what was waited
+// for.
+var ErrClosed = errors.New("expect: the program has ended")
+
+// maxPending bounds the input the program has not read yet.
+const maxPending = 1 << 20
+
+// A Terminal is a screen with a program behind it. Its methods may be called by
+// several goroutines.
+type Terminal struct {
+	mu      sync.Mutex
+	s       *screen.Screen
+	changed chan struct{} // closed at the next change
+	err     error         // why there will be no further output
+	ended   int           // number of commands that have ended
+
+	program io.ReadWriter
+	pending []byte        // input not yet written
+	more    chan struct{} // there is some
+	done    chan struct{} // reading has ended
+}
+
+// New connects a terminal to a program and reads its output until that ends.
+// The caller then closes program. Replies to the questions of the program are
+// sent; o.Effect gets all other effects, and must not use the Terminal.
+func New(program io.ReadWriter, o screen.Options) *Terminal {
+	t := &Terminal{program: program, changed: make(chan struct{}), more: make(chan struct{}, 1), done: make(chan struct{})}
+	host := o.Effect
+	o.Effect = func(e *screen.Effect) {
+		if e.Kind == screen.Marked && e.Data[0] == 'D' {
+			t.ended++
+		}
+		if e.Kind == screen.Reply {
+			t.queue(e.Data)
+		} else if host != nil {
+			host(e)
+		}
+	}
+	t.s = screen.New(o)
+	go t.read()
+	go t.write()
+	return t
+}
+
+func (t *Terminal) read() {
+	defer close(t.done)
+	b := make([]byte, 32<<10)
+	for {
+		n, err := t.program.Read(b)
+		t.mu.Lock()
+		t.s.Write(b[:n])
+		if err != nil {
+			t.err = fmt.Errorf("%w: %w", ErrClosed, err)
+		}
+		close(t.changed)
+		t.changed = make(chan struct{})
+		t.mu.Unlock()
+		if err != nil {
+			return
+		}
+	}
+}
+
+// write sends input on its own, so that a program that does not read cannot
+// stop its output from being read.
+func (t *Terminal) write() {
+	for {
+		select {
+		case <-t.more:
+		case <-t.done:
+			return
+		}
+		t.mu.Lock()
+		b := t.pending
+		t.pending = nil
+		t.mu.Unlock()
+		if _, err := t.program.Write(b); err != nil {
+			return
+		}
+	}
+}
+
+// queue adds input. The lock is held.
+func (t *Terminal) queue(b []byte) bool {
+	if len(t.pending)+len(b) > maxPending {
+		return false
+	}
+	t.pending = append(t.pending, b...)
+	select {
+	case t.more <- struct{}{}:
+	default:
+	}
+	return true
+}
+
+func (t *Terminal) send(f func(b []byte, s input.State) []byte) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.err != nil {
+		return t.err
+	}
+	if !t.queue(f(nil, input.StateOf(t.s))) {
+		return errors.New("expect: the program does not read its input")
+	}
+	return nil
+}
+
+// Type sends text as if it was typed. A line feed is the Enter key.
+func (t *Terminal) Type(text string) error {
+	return t.send(func(b []byte, s input.State) []byte {
+		for _, r := range text {
+			e := input.KeyEvent{Text: string(r), Rune: r}
+			switch r {
+			case '\n':
+				e = input.KeyEvent{Key: input.Enter}
+			case '\t':
+				e = input.KeyEvent{Key: input.Tab}
+			}
+			b = input.AppendKey(b, e, s)
+		}
+		return b
+	})
+}
+
+// Press sends one key with modifiers.
+func (t *Terminal) Press(k input.Key, mods input.Mods) error {
+	return t.send(func(b []byte, s input.State) []byte {
+		e := input.KeyEvent{Key: k, Mods: mods}
+		if c := k.Rune(); c != 0 {
+			e.Rune = c
+			if mods&^input.Shift == 0 {
+				e.Text = string(c)
+				if mods&input.Shift != 0 {
+					e.Text, e.Consumed = strings.ToUpper(e.Text), input.Shift
+				}
+			}
+		}
+		return input.AppendKey(b, e, s)
+	})
+}
+
+// Paste sends text as if it was pasted.
+func (t *Terminal) Paste(text string) error {
+	return t.send(func(b []byte, s input.State) []byte { return input.AppendPaste(b, text, s) })
+}
+
+// Resize changes the size of the screen. The caller tells the PTY.
+func (t *Terminal) Resize(cols, rows int) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.s.Resize(cols, rows)
+}
+
+// Look calls f with the screen. f must not keep it, change it or use t.
+func (t *Terminal) Look(f func(s *screen.Screen)) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	f(t.s)
+}
+
+// Text returns the text of the screen.
+func (t *Terminal) Text() (text string) {
+	t.Look(func(s *screen.Screen) { text = s.Text() })
+	return text
+}
+
+// Wait waits until ok reports true, which it asks after every change. An update
+// that the program has not finished (mode 2026) does not count. The error says
+// what was on the screen.
+func (t *Terminal) Wait(ctx context.Context, ok func(s *screen.Screen) bool) error {
+	for {
+		t.mu.Lock()
+		if !t.s.Held() && ok(t.s) {
+			t.mu.Unlock()
+			return nil
+		}
+		changed, err := t.changed, t.err
+		text := ""
+		if err != nil || ctx.Err() != nil {
+			text = t.s.Text()
+		}
+		t.mu.Unlock()
+		if err == nil {
+			err = ctx.Err()
+		}
+		if err != nil {
+			return fmt.Errorf("%w; the screen shows:\n%s", err, text)
+		}
+		select {
+		case <-changed:
+		case <-ctx.Done():
+		}
+	}
+}
+
+// WaitText waits until the screen shows text, which may be wrapped.
+func (t *Terminal) WaitText(ctx context.Context, text string) error {
+	return t.Wait(ctx, func(s *screen.Screen) bool {
+		_, end := s.Rows()
+		cols, rows := s.Size()
+		all := screen.Range{Start: screen.Pos{Row: end - rows}, End: screen.Pos{Row: end - 1, Col: cols}}
+		return strings.Contains(s.Copy(all), text)
+	})
+}
+
+// WaitPrompt waits until a shell with marks waits for a command.
+func (t *Terminal) WaitPrompt(ctx context.Context) error {
+	return t.Wait(ctx, func(s *screen.Screen) bool {
+		b, ok := blocks.Last(s)
+		return ok && b.State == blocks.Input && !s.Alternate()
+	})
+}
+
+// Run waits for the prompt of a shell with marks, runs a command of one line,
+// and returns its output and exit code once the shell is ready again. The shell
+// has to mark the ends of commands too (OSC 133;D). The exit code is -1 if it
+// does not tell it.
+func (t *Terminal) Run(ctx context.Context, command string) (output string, exit int, err error) {
+	if strings.ContainsAny(command, "\r\n") {
+		return "", -1, errors.New("expect: a command must be one line")
+	}
+	if err := t.WaitPrompt(ctx); err != nil {
+		return "", -1, err
+	}
+	before := 0
+	t.Look(func(*screen.Screen) { before = t.ended })
+	if err := t.Type(command + "\n"); err != nil {
+		return "", -1, err
+	}
+	err = t.Wait(ctx, func(s *screen.Screen) bool {
+		b, ok := blocks.Last(s)
+		return ok && b.State == blocks.Input && !s.Alternate() && t.ended > before
+	})
+	if err != nil {
+		return "", -1, err
+	}
+	exit = -1
+	t.Look(func(s *screen.Screen) {
+		if all := blocks.All(s); len(all) > 1 {
+			b := all[len(all)-2]
+			output, exit = blocks.Text(s, b.Output), b.Exit
+		}
+	})
+	return output, exit, nil
+}
