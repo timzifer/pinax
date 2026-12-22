@@ -616,17 +616,11 @@ func (s *Screen) eraseDisplay(how int, selective bool) {
 
 // align is DECALN.
 func (s *Screen) align() {
-	s.g.pen = Style{Fg: s.g.pen.Fg, Bg: s.g.pen.Bg, Attr: s.g.pen.Attr & Protected, link: s.g.pen.link}
-	s.penOK = false
-	if s.styles.full(1) {
-		s.collect()
-	}
-	e := s.styles.put(Style{Fg: s.g.pen.Fg, Bg: s.g.pen.Bg})
 	s.resetMargins()
 	s.modes.set(modeOrigin, false)
 	s.moveTo(1, 1)
 	for y := range s.g.rows {
-		s.fill(&s.g.rows[y], 0, s.cols, makeCell('E', Narrow, e))
+		s.fill(&s.g.rows[y], 0, s.cols, makeCell('E', Narrow, 0))
 		s.g.rows[y].wrapped = false
 	}
 }

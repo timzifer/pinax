@@ -1,0 +1,24 @@
+          1. Test VT420 features
+          2. Enable DECOM (origin mode)
+          3. Enable DECLRMM (left/right mode)
+          4. Top/Bottom margins are reset
+          5. Left/right margins are reset
+          6. Do not color test-regions (xterm)
+          7. Test Character-Position-Absolute (HPA)
+          8. Test Cursor-Back-Tab (CBT)
+          9. Test Cursor-Character-Absolute (CHA)
+          10. Test Cursor-Horizontal-Index (CHT)
+          11. Test Horizontal-Position-Relative (HPR)
+          12. Test Line-Position-Absolute (VPA)
+          13. Test Next-Line (CNL)
+          14. Test Previous-Line (CPL)
+
+          Enter choice number (0 - 15):
+
+
+
+
+
+
+
+

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"strconv"
+	"strings"
 
 	"github.com/timzifer/pinax/parse"
 	"github.com/timzifer/pinax/policy"
@@ -20,6 +21,7 @@ func (v *vt) Rune(r rune)     { (*Screen)(v).print(r) }
 
 func (v *vt) Control(c byte) {
 	s := (*Screen)(v)
+	s.last = 0
 	switch c {
 	case '\a':
 		s.effect(&Effect{Kind: Bell})
@@ -40,6 +42,7 @@ func (v *vt) Control(c byte) {
 
 func (v *vt) Esc(inter []byte, final byte) {
 	s := (*Screen)(v)
+	s.last = 0
 	if len(inter) == 1 {
 		switch inter[0] {
 		case '#':
@@ -62,6 +65,10 @@ func (v *vt) Esc(inter []byte, final byte) {
 		return
 	}
 	switch final {
+	case '6':
+		s.backIndex()
+	case '9':
+		s.forwardIndex()
 	case '7':
 		s.saveCursor()
 	case '8':
@@ -84,7 +91,7 @@ func (v *vt) Esc(inter []byte, final byte) {
 	case 'W':
 		s.protect(false, true)
 	case 'Z':
-		s.query("\x1b[?62;22c")
+		s.query("\x1b[?64;6;21;22;28c")
 	case 'c':
 		s.reset()
 	case 'n':
@@ -110,6 +117,8 @@ func (s *Screen) protect(on, iso bool) {
 
 func (v *vt) CSI(q *parse.Sequence) {
 	s := (*Screen)(v)
+	last := s.last // REP repeats only what comes directly before it
+	s.last = 0
 	if q.Colons != 0 && q.Final != 'm' {
 		return
 	}
@@ -166,7 +175,8 @@ func (v *vt) CSI(q *parse.Sequence) {
 		s.scroll(s.top, s.bottom, n, s.top == 0 && s.left == 0 && s.right == s.cols-1 &&
 			(!s.Alternate() || s.bottom == s.rows-1))
 	case 'T':
-		if len(q.Params) <= 1 { // five are highlight tracking
+		// Five parameters are highlight tracking. An explicit 0 does nothing.
+		if len(q.Params) == 0 || len(q.Params) == 1 && first != 0 {
 			s.scroll(s.top, s.bottom, -n, false)
 		}
 	case 'W' | '?'<<8:
@@ -183,19 +193,20 @@ func (v *vt) CSI(q *parse.Sequence) {
 		y, x := s.position()
 		s.moveTo(y, x+n)
 	case 'b':
-		if s.last != 0 {
+		if last != 0 {
 			// More than a full screen of one character changes nothing.
 			for range min(n, s.cols*s.rows*2) {
-				s.print(s.last)
+				s.print(last)
 			}
+			s.last = 0
 		}
 	case 'c':
 		if first == 0 {
-			s.query("\x1b[?62;22c")
+			s.query("\x1b[?64;6;21;22;28c")
 		}
 	case 'c' | '>'<<8:
 		if first == 0 {
-			s.query("\x1b[>1;10;0c")
+			s.query("\x1b[>41;10;0c")
 		}
 	case 'c' | '='<<8:
 		if first == 0 {
@@ -248,9 +259,24 @@ func (v *vt) CSI(q *parse.Sequence) {
 			s.query("\x1b[" + strconv.Itoa(y) + ";" + strconv.Itoa(x) + "R")
 		}
 	case 'n' | '?'<<8:
-		if first == 6 {
+		switch first {
+		case 6:
 			y, x := s.position()
 			s.query("\x1b[?" + strconv.Itoa(y) + ";" + strconv.Itoa(x) + ";1R")
+		case 15:
+			s.query("\x1b[?13n") // no printer
+		case 25:
+			s.query("\x1b[?21n") // user-defined keys are locked
+		case 26:
+			s.query("\x1b[?27;0;0;0n") // keyboard of unknown language
+		case 53, 55:
+			s.query("\x1b[?50n") // no locator
+		case 56:
+			s.query("\x1b[?57;0n")
+		case 75:
+			s.query("\x1b[?70n") // no malfunction
+		case 85:
+			s.query("\x1b[?83n") // a single session
 		}
 	case 'p' | '!'<<8:
 		s.softReset()
@@ -262,6 +288,8 @@ func (v *vt) CSI(q *parse.Sequence) {
 			if s.modes.has(m) {
 				state = "1"
 			}
+		} else if ansi && (first == 1 || first == 5 || first == 7 || first >= 10 && first <= 19) {
+			state = "4" // of the standard, and always off
 		}
 		mark := "?"
 		if ansi {
@@ -306,7 +334,33 @@ func (v *vt) CSI(q *parse.Sequence) {
 	case 'u':
 		s.restoreCursor()
 	case 't':
-		s.reportSize(first)
+		s.window(first, q.Param(1, 0))
+	case '}' | '\''<<8:
+		s.shiftColumns(s.g.x, n)
+	case '~' | '\''<<8:
+		s.shiftColumns(s.g.x, -n)
+	case '@' | ' '<<8:
+		s.shiftColumns(s.left, -n)
+	case 'A' | ' '<<8:
+		s.shiftColumns(s.left, n)
+	case 'v' | '$'<<8:
+		s.copyRect(q)
+	case 'x' | '$'<<8:
+		s.fillRect(q)
+	case 'z' | '$'<<8:
+		s.eraseRect(q, false)
+	case '{' | '$'<<8:
+		s.eraseRect(q, true)
+	case 'r' | '$'<<8:
+		s.attrRect(q, false)
+	case 't' | '$'<<8:
+		s.attrRect(q, true)
+	case 'x' | '*'<<8:
+		s.rectExtent = first == 2
+	case 'y' | '*'<<8:
+		s.checksum(q)
+	case '|' | '#'<<8:
+		s.reportStyle(q)
 	case 'u' | '?'<<8:
 		s.query("\x1b[?" + strconv.Itoa(s.KittyFlags()) + "u")
 	case 'u' | '>'<<8:
@@ -473,11 +527,12 @@ func semicolonColor(v []uint16) (c Color, used int, ok bool) {
 	case len(v) > 0 && (v[0] == 2 || v[0] == 5):
 		return 0, len(v), false
 	}
-	return 0, 0, false
+	return 0, min(len(v), 1), false
 }
 
 func (v *vt) String(q *parse.String) {
 	s := (*Screen)(v)
+	s.last = 0
 	if q.Truncated {
 		return // half a title, address or clipboard is worse than none
 	}
@@ -486,6 +541,8 @@ func (v *vt) String(q *parse.String) {
 		s.osc(q)
 	case q.Kind == parse.DCS && q.Header.Final == 'q' && string(q.Header.Inter) == "$":
 		s.reportSetting(string(q.Data))
+	case q.Kind == parse.DCS && q.Header.Final == 'q' && string(q.Header.Inter) == "+":
+		s.reportCapability(string(q.Data))
 	}
 }
 
@@ -496,9 +553,14 @@ func (s *Screen) osc(q *parse.String) {
 		return
 	}
 	switch n {
-	case 0, 2:
+	case 0, 1, 2:
 		if s.allow(policy.Title, arg) {
-			s.title = append(s.title[:0], arg...)
+			if n != 1 {
+				s.title = append(s.title[:0], arg...)
+			}
+			if n != 2 {
+				s.icon = append(s.icon[:0], arg...)
+			}
 			s.effect(&Effect{Kind: TitleChanged, Data: s.title})
 		}
 	case 7:
@@ -590,6 +652,36 @@ func (s *Screen) query(reply string) {
 	}
 }
 
+// maxTitles is the number of titles that CSI 22 t can save, as in xterm.
+const maxTitles = 10
+
+// window is CSI n t. Only reports and the title stack are carried out: the
+// host owns the window.
+func (s *Screen) window(n, arg int) {
+	switch n {
+	case 22:
+		if len(s.titles) == maxTitles {
+			s.titles = append(s.titles[:0], s.titles[1:]...)
+		}
+		s.titles = append(s.titles, [2][]byte{bytes.Clone(s.title), bytes.Clone(s.icon)})
+	case 23:
+		last := len(s.titles) - 1
+		if last < 0 {
+			return
+		}
+		if arg != 1 {
+			s.title = append(s.title[:0], s.titles[last][0]...)
+		}
+		if arg != 2 {
+			s.icon = append(s.icon[:0], s.titles[last][1]...)
+		}
+		s.titles = s.titles[:last]
+		s.effect(&Effect{Kind: TitleChanged, Data: s.title})
+	default:
+		s.reportSize(n)
+	}
+}
+
 // reportSize answers CSI n t and mode 2048.
 func (s *Screen) reportSize(n int) {
 	w, h := s.opt.CellWidth, s.opt.CellHeight
@@ -603,9 +695,13 @@ func (s *Screen) reportSize(n int) {
 	switch {
 	case n == 18:
 		send("8", s.rows, s.cols)
-	case n == 21:
-		if s.allow(policy.TitleReport, s.title) {
-			s.effect(&Effect{Kind: Reply, Data: []byte("\x1b]l" + string(s.title) + "\x1b\\")})
+	case n == 20 || n == 21:
+		kind, v := "L", s.icon
+		if n == 21 {
+			kind, v = "l", s.title
+		}
+		if s.allow(policy.TitleReport, v) {
+			s.effect(&Effect{Kind: Reply, Data: []byte("\x1b]" + kind + string(v) + "\x1b\\")})
 		}
 	case n == 48:
 		send("48", s.rows, s.cols, s.rows*h, s.cols*w)
@@ -637,6 +733,17 @@ func (s *Screen) reportSetting(name string) {
 			}
 		}
 		v = strconv.Itoa(n) + " q"
+	case "\"p":
+		v = "64;1\"p"
+	case "*x":
+		v = "0*x"
+		if s.rectExtent {
+			v = "2*x"
+		}
+	case "t":
+		v = strconv.Itoa(s.rows) + "t"
+	case "*|":
+		v = strconv.Itoa(s.rows) + "*|"
 	case "\"q":
 		v = "0\"q"
 		if s.g.pen.Attr&Protected != 0 {
@@ -647,6 +754,25 @@ func (s *Screen) reportSetting(name string) {
 		return
 	}
 	s.query("\x1bP1$r" + v + "\x1b\\")
+}
+
+// reportCapability is XTGETTCAP: names of terminfo capabilities in hexadecimal.
+func (s *Screen) reportCapability(names string) {
+	for name := range strings.SplitSeq(names, ";") {
+		v := ""
+		switch strings.ToUpper(name) {
+		case "436F", "636F6C6F7273": // Co, colors
+			v = "323536" // 256
+		case "544E", "6E616D65": // TN, name
+			v = "787465726D2D323536636F6C6F72" // xterm-256color
+		case "524742": // RGB
+			v = "38" // 8
+		default:
+			s.query("\x1bP0+r\x1b\\")
+			return
+		}
+		s.query("\x1bP1+r" + strings.ToUpper(name) + "=" + v + "\x1b\\")
+	}
 }
 
 // sgr returns the parameters that set p from the default style.
@@ -664,12 +790,20 @@ func (p *Style) sgr() string {
 			b = append(b, a.code...)
 		}
 	}
-	if p.Underline > UnderlineSingle {
+	if p.Underline == UnderlineDouble {
+		b = append(b, ";21"...)
+	} else if p.Underline > UnderlineDouble {
 		b = append(b, ";4:"...)
 		b = strconv.AppendUint(b, uint64(p.Underline), 10)
 	}
-	color := func(base string, c Color) {
-		if i, ok := c.Palette(); ok {
+	color := func(base string, low int, c Color) {
+		if i, ok := c.Palette(); ok && i < 16 && low != 0 {
+			n := low + int(i)
+			if i >= 8 {
+				n += 60 - 8
+			}
+			b = strconv.AppendInt(append(b, ';'), int64(n), 10)
+		} else if ok {
 			b = append(append(b, base...), ":5:"...)
 			b = strconv.AppendUint(b, uint64(i), 10)
 		} else if r, g, bl, ok := c.RGB(); ok {
@@ -679,8 +813,8 @@ func (p *Style) sgr() string {
 			}
 		}
 	}
-	color(";38", p.Fg)
-	color(";48", p.Bg)
-	color(";58", p.UnderlineColor)
+	color(";38", 30, p.Fg)
+	color(";48", 40, p.Bg)
+	color(";58", 0, p.UnderlineColor)
 	return string(b)
 }

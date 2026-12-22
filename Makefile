@@ -2,7 +2,7 @@
 FUZZTIME ?= 10s
 GHOSTTY_IMAGE := pinax-oracle-ghostty:1.4.0
 
-.PHONY: check test wasm fuzz bench oracle corpus conformance generate
+.PHONY: check test wasm fuzz bench oracle corpus xterm esctest conformance generate
 
 check: test wasm conformance ## all that must pass before a merge
 
@@ -30,6 +30,14 @@ corpus: ## record the programs of the corpus again
 	docker build -t pinax-corpus conformance/corpus
 	docker run --rm --hostname sample -v "$(CURDIR)/conformance/corpus/testdata:/out" pinax-corpus
 	cd conformance && go test . -run TestCorpus -update
+
+xterm: ## look up again what a real xterm does with the cases
+	docker build -t pinax-xterm conformance/xterm
+	docker run --rm -v "$(CURDIR)/conformance/xterm:/out" pinax-xterm /out/xterm.tsv
+
+esctest: ## run esctest2 with pinax as the terminal
+	docker build -t pinax-esctest -f conformance/esctest/Dockerfile .
+	conformance/esctest/run.sh conformance/out
 
 conformance: oracle
 	cd conformance && go vet ./... && PINAX_FUZZTIME=$(FUZZTIME) go test -count=1 ./...

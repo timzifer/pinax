@@ -39,9 +39,22 @@ func token(r *rand.Rand) string {
 	case n < 8:
 		return []string{"世", "界", "é", "e\u0301", "😀", "\u0301", "─", "\u200d", "ａ"}[r.IntN(9)]
 	case n < 11:
-		return fixed[r.IntN(len(fixed))]
+		f := fixed[r.IntN(len(fixed))]
+		if f == "\x1b#8" {
+			return "\x1b[m" + f // Ghostty fills in the colours of the pen
+		}
+		return f
 	case n < 13:
-		return "\x1b[" + modes[r.IntN(len(modes))] + "hl"[r.IntN(2):][:1]
+		m := modes[r.IntN(len(modes))]
+		if m == "?1049" && r.IntN(2) == 0 {
+			// Ghostty clears in the background that the alternate screen had
+			// last, pinax and xterm in the current one. ED makes them equal.
+			return "\x1b[?1049h\x1b[2J"
+		}
+		if m == "?1049" {
+			return "\x1b[?1049l"
+		}
+		return "\x1b[" + m + "hl"[r.IntN(2):][:1]
 	}
 	f := csi[r.IntN(len(csi))]
 	mark := ""
@@ -57,6 +70,8 @@ func token(r *rand.Rand) string {
 		if r.IntN(4) > 0 {
 			arg = num() + ";" + num()
 		}
+	case "b":
+		return "z\x1b[" + num() + "b" // Ghostty also repeats what came long before
 	case "J", "K", "g", "\"q":
 		arg = strconv.Itoa(r.IntN(3))
 	case "!p":

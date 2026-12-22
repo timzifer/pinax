@@ -11,6 +11,11 @@ SESSIONS = {
     "htop": (["htop", "-d", "2"], ["j", "j", "\x1bOQ", "\x1b", "t"]),
     "nano": (["nano", "sample.txt"], ["hello ", "\x16", "\x19", "\x0b"]),
     "mc": (["mc", "-u"], ["\t", "\x1b[B", "\x1b[B", "\x1b9", "\x1b[B", "\x1b\x1b"]),
+    "vttest1": (["vttest", "24x80.80"], ["1\r"] + ["\r"] * 7),
+    "vttest2": (["vttest", "24x80.80"], ["2\r"] + ["\r"] * 16),
+    "vttest3": (["vttest", "24x80.80"], ["8\r"] + ["\r"] * 14),
+    "vttest4": (["vttest", "24x80.80"], ["11\r", "4\r", "2\r"] + ["\r"] * 8),
+    "vttest5": (["vttest", "24x80.80"], ["11\r", "2\r", "7\r"] + ["\r"] * 14),
     "tmux": (["tmux", "-f", "/dev/null", "new", "sh"],
              ["ls --color /\r", "\x02%", "cat sample.txt\r", "\x02\"", "seq 40\r", "\x02o"]),
 }
@@ -48,6 +53,8 @@ def record(argv, keys):
 
 for name in sys.argv[1:] or SESSIONS:
     data = record(*SESSIONS[name])
+    # Without mode 40, terminals ignore the switch to 132 columns. pinax leaves the size to the host in any case.
+    data = data.replace(b"\x1b[?40h", b"")
     with open(f"/out/{name}.vt", "wb") as f:
         f.write(data)
     print(name, len(data))

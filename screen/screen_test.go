@@ -37,18 +37,18 @@ func TestText(t *testing.T) {
 
 func TestReplies(t *testing.T) {
 	for in, want := range map[string]string{
-		"\x1b[5n":                          "\x1b[0n",
-		"ab\x1b[6n":                        "\x1b[1;3R",
-		"\x1b[?2026$p":                     "\x1b[?2026;2$y",
-		"\x1b[?9999$p":                     "\x1b[?9999;0$y",
-		"\x1b[4$p":                         "\x1b[4;2$y",
-		"\x1b[>5u\x1b[?u":                  "\x1b[?5u",
-		"\x1b[1;4:3;38;5;9m\x1bP$qm\x1b\\": "\x1bP1$r0;1;4:3;38:5:9m\x1b\\",
-		"\x1bP$qevil\x1b\\":                "\x1bP0$r\x1b\\",
-		"\x1b]2;evil\a\x1b[21t":            "",
-		"\x1b]52;c;?\a":                    "",
-		"\x1b[18t":                         "\x1b[8;3;5t",
-		"\x1b]4;1;#102030\a\x1b]4;1;?\a":   "\x1b]4;1;rgb:1010/2020/3030\a",
+		"\x1b[5n":                           "\x1b[0n",
+		"ab\x1b[6n":                         "\x1b[1;3R",
+		"\x1b[?2026$p":                      "\x1b[?2026;2$y",
+		"\x1b[?9999$p":                      "\x1b[?9999;0$y",
+		"\x1b[4$p":                          "\x1b[4;2$y",
+		"\x1b[>5u\x1b[?u":                   "\x1b[?5u",
+		"\x1b[1;4:3;38;5;99m\x1bP$qm\x1b\\": "\x1bP1$r0;1;4:3;38:5:99m\x1b\\",
+		"\x1bP$qevil\x1b\\":                 "\x1bP0$r\x1b\\",
+		"\x1b]2;evil\a\x1b[21t":             "",
+		"\x1b]52;c;?\a":                     "",
+		"\x1b[18t":                          "\x1b[8;3;5t",
+		"\x1b]4;1;#102030\a\x1b]4;1;?\a":    "\x1b]4;1;rgb:1010/2020/3030\a",
 	} {
 		var got []byte
 		s := New(Options{Cols: 5, Rows: 3, Effect: func(e *Effect) {

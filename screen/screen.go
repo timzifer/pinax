@@ -64,6 +64,9 @@ type Options struct {
 	// CellWidth and CellHeight are the size of a cell in pixels, for programs
 	// that ask. Zero means unknown.
 	CellWidth, CellHeight int
+	// Colors are the colours of the host, for programs that ask: the palette,
+	// then Foreground, Background and CursorColor. The default is DefaultColors.
+	Colors *Colors
 }
 
 // EffectKind is the type of an Effect.
@@ -184,9 +187,12 @@ type Screen struct {
 	shape                    CursorShape
 	blink                    bool
 	modifyKeys               uint8
+	rectExtent               bool // DECSACE 2: attributes change in rectangles
 
-	title, dir []byte
-	colors     colors
+	titles [][2][]byte // titles and icon names saved by CSI 22 t
+
+	title, icon, dir []byte
+	colors           colors
 
 	styles   table[Style]
 	clusters table[string]
@@ -204,6 +210,9 @@ func New(o Options) *Screen {
 	o.Budgets.defaults()
 	if o.Policy == nil {
 		o.Policy = policy.Default()
+	}
+	if o.Colors == nil {
+		o.Colors = DefaultColors()
 	}
 	s := &Screen{opt: o, cols: clamp(o.Cols, 1, MaxSize), rows: clamp(o.Rows, 1, MaxSize)}
 	s.parser = parse.New((*vt)(s), o.Budgets.String)
@@ -342,6 +351,9 @@ func (s *Screen) Alternate() bool { return s.g == &s.alternate }
 // Title returns the window title.
 func (s *Screen) Title() string { return string(s.title) }
 
+// IconName returns the name for the icon of the window.
+func (s *Screen) IconName() string { return string(s.icon) }
+
 // Directory returns the working directory, as the address the program gave.
 func (s *Screen) Directory() string { return string(s.dir) }
 
@@ -395,7 +407,9 @@ func (s *Screen) reset() {
 	s.last = 0
 	s.shape, s.blink = CursorDefault, false
 	s.modifyKeys = 0
-	s.title, s.dir = s.title[:0], s.dir[:0]
+	s.rectExtent = false
+	s.titles = nil
+	s.title, s.icon, s.dir = s.title[:0], s.icon[:0], s.dir[:0]
 	s.colors = colors{}
 	s.penOK = false
 	s.resetMargins()

@@ -12,6 +12,9 @@ const (
 	Query Class = iota
 	// TitleReport is a request to send the window title back as input.
 	TitleReport
+	// ScreenReport is a request that sends the content of the screen back as
+	// input, as a checksum (DECRQCRA) or as attributes (XTREPORTSGR).
+	ScreenReport
 	// Title sets the title or icon name.
 	Title
 	// ClipboardWrite and ClipboardRead are OSC 52.
@@ -65,7 +68,7 @@ func (t *Table) Decide(r Request) Decision {
 }
 
 // Default returns the strict default. Queries are answered, because programs
-// wait for replies. Titles are never reported, the clipboard is never read,
+// wait for replies. Titles and screen contents are never reported, the clipboard is never read,
 // and writing to it needs the host's consent.
 func Default() *Table {
 	return &Table{
