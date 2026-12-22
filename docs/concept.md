@@ -154,8 +154,8 @@ specified, versioned and fuzzed, and the digest is a hash of it.
 
 ### 4.3 Rendering
 
-- A glyph atlas is filled lazily. stilus rasterizes each glyph once at the cell size, with colour emoji from CBDT
-  (in lux today), and sbix and COLR planned.
+- A glyph atlas is filled lazily. stilus rasterizes each glyph once at the cell size, with colour emoji from CBDT,
+  sbix and COLR.
 - Each frame copies changed cells from the atlas in bands. Background runs are filled as spans.
 - Workers draw bands on all cores natively, and in one worker per band group in a browser (Web Workers,
   OffscreenCanvas). In the browser the main thread never draws.
@@ -197,10 +197,9 @@ Taking code over therefore means the owner relicenses those parts under MIT.
 second consumer actually imports it. The move is then mechanical.
 
 **Unify the font stack while taking it over.** lux reads and rasterizes glyphs through `golang.org/x/image`
-(`font/opentype`, `sfnt`, `vector`), and cera through go-opentype/opentype and stilus. pinax uses go-opentype for
-font programs and stilus for rasterizing, so only one font reader and one rasterizer exist across the projects.
-Shaping (go-text/typesetting) is optional: a terminal renders one cluster per cell from the cmap with a fallback
-chain. Ligatures and complex scripts switch shaping on per run.
+(`font/opentype`, `sfnt`, `vector`), and cera through go-opentype/opentype and stilus. pinax reads and shapes with
+go-text/typesetting, which was measured to be 9 to 23 times as fast as go-opentype (`docs/adr/0003-fonts.md`), and
+rasterizes with stilus. Every cluster is shaped on its own; ligatures across cells are to come (#6).
 
 ## 6. Dependencies
 
@@ -208,8 +207,7 @@ chain. Ligatures and complex scripts switch shaping on per run.
 |---|---|---|
 | standard library | | everywhere |
 | timzifer/stilus (MIT) | rasterizing, bands, compositing | `render`, `export` |
-| go-opentype/opentype | font programs | `text` |
-| go-text/typesetting | optional shaping | `text`, behind an option |
+| go-text/typesetting | font programs and shaping | `text` |
 | timzifer/cera (MIT) | PDF export through its editor and canvas; it brings its own dependencies (codecs, Brotli) | `export/pdf` only, so that other users do not link it |
 | libghostty-vt | differential oracle | tests only, cgo, build tag |
 
@@ -257,6 +255,5 @@ pinax knows nothing about yardpass. Every feature it needs is phrased generally.
 - The snapshot format: a stable, versioned byte format or a Go-only form? (Proposal: a specified byte format, because
   digests and handoff need it to be stable.)
 - The default policy for query replies when no viewer is attached: fixed values, or drop?
-- Colour emoji formats beyond CBDT: sbix (Apple Color Emoji) and COLRv1 (current Noto, Segoe).
 - The name and scope of an extracted text library (section 5, way B).
 - License: MIT (proposed, like stilus and cera).

@@ -4,9 +4,32 @@ A terminal emulator core in pure Go: parser, screen model, input encoding, recor
 PNG, GIF and PDF. No cgo, every GOOS/GOARCH including WebAssembly, no allocations in steady state, every bound on
 work and memory budgeted.
 
-> **Status: in development.** The terminal model works: parser, screen, scrollback, reflow, grapheme clusters, selection
-> and search. Rendering, recording and export are to come. See [docs/concept.md](docs/concept.md) for the plan and
+> **Status: in development.** The terminal model and the renderer work: parser, screen, scrollback, reflow, grapheme
+> clusters, selection, search, and drawing to pixels and PNG. Recording, input encoding and export are to come. See [docs/concept.md](docs/concept.md) for the plan and
 > [docs/deviations.md](docs/deviations.md) for differences from xterm and Ghostty.
+
+![Text styles, box drawing, emoji and colours drawn by pinax](docs/screenshot.png)
+
+```sh
+ls --color=always | go run ./cmd/pinax -crlf -o listing.png
+```
+
+```go
+s := screen.New(screen.Options{Cols: 80, Rows: 24})
+s.Write(output)
+r := render.New(render.Options{Fonts: fonts.Default()})
+img := image.NewRGBA(r.Bounds(s.Size()))
+r.Draw(img, s, render.View{}) // later calls draw only what has changed
+```
+
+## Speed
+
+A frame of 1920×1080 pixels full of text, at 16 pixels per em, on an Apple M5:
+
+| | one core | all cores | WebAssembly in Node, one core |
+|---|---|---|---|
+| everything | 0.72 ms | 0.26 ms | 1.6 ms |
+| one line changed | 0.06 ms | 0.06 ms | 0.36 ms |
 
 ## Correctness
 
@@ -25,4 +48,4 @@ container; the first build takes several minutes. Everything the oracles need is
 
 ## License
 
-MIT
+MIT. The built-in font is JetBrains Mono under the [SIL Open Font License](fonts/OFL.txt).
