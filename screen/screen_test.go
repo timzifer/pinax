@@ -171,6 +171,31 @@ func checkHistory(t *testing.T, s *Screen) {
 	}
 }
 
+// selectAll calls everything that takes positions.
+func selectAll(t *testing.T, s *Screen, x, y int) {
+	first, end := s.Rows()
+	for u := range Block + 1 {
+		r := s.Select(Pos{first + y%7, x % 9}, Pos{first + x%11, y % 13}, u)
+		if r.Start.Row < first || r.End.Row >= end || r.Start.Col < 0 || r.End.Col > s.cols || r.End.Before(r.Start) {
+			t.Fatalf("range %v of rows %d to %d", r, first, end)
+		}
+		s.Copy(r)
+	}
+	n := 0
+	for r := range s.Find("e", FindOptions{}) {
+		if r.Empty() || !strings.ContainsAny(s.Copy(r), "eE") {
+			t.Fatalf("found %q at %v", s.Copy(r), r)
+		}
+		n++
+	}
+	for range s.Find("E", FindOptions{Backward: true}) {
+		n--
+	}
+	if n != 0 {
+		t.Fatal("other matches backward")
+	}
+}
+
 func FuzzScreen(f *testing.F) {
 	for _, in := range []string{
 		"hello\r\n世界\x1b[2;4r\x1b[3S\x1b[31mx\x1b[J", "\x1b[?69h\x1b[2;5s世世世\x1b[2L\x1b[P\x1b[@",
@@ -198,6 +223,7 @@ func FuzzScreen(f *testing.F) {
 		a.Write(in)
 		check(t, a)
 		checkHistory(t, a)
+		selectAll(t, a, int(cols), int(rows))
 		a.Resize(int(cols%20)+1, int(rows%10)+1)
 		check(t, a)
 		checkHistory(t, a)

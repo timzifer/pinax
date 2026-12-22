@@ -160,11 +160,6 @@ func cut(cells []Cell, cols int) []Cell {
 	return cells[:cols]
 }
 
-// Dropped returns the number of rows that have left the scrollback for good
-// since the last change of the width. Dropped()+i is thus a number for row i
-// that stays the same while the screen scrolls.
-func (s *Screen) Dropped() int { return s.hist.base }
-
 // save puts the first n rows of the primary screen into the scrollback.
 func (s *Screen) save(n int) {
 	for i := range n {

@@ -83,7 +83,8 @@ func TestScrollbackBudget(t *testing.T) {
 	for _, c := range cells {
 		text += string(s.AppendText(nil, c))
 	}
-	if want := fmt.Sprint(s.Dropped() + n - 1); text != want {
+	first, _ := s.Rows()
+	if want := fmt.Sprint(first + n - 1); text != want {
 		t.Errorf("last row is %q, want %q", text, want)
 	}
 

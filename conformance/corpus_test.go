@@ -1,11 +1,14 @@
 package conformance
 
 import (
+	"bytes"
 	"encoding/hex"
 	"flag"
 	"fmt"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -14,12 +17,6 @@ import (
 )
 
 var update = flag.Bool("update", false, "write the golden screens")
-
-func withoutReplies(d string) string {
-	a, b, _ := strings.Cut(d, "\nreplies ")
-	_, b, _ = strings.Cut(b, "\n")
-	return a + "\n" + b
-}
 
 // TestCorpus replays recorded programs and compares the screen with
 // libghostty-vt at several points, and at the end with a golden text.
@@ -61,6 +58,59 @@ func TestCorpus(t *testing.T) {
 			if want, _ := os.ReadFile(golden); string(want) != s.Text() {
 				t.Errorf("the screen differs from %s:\n%s", golden, s.Text())
 			}
+		})
+	}
+}
+
+// TestCorpusResize changes the size at random points of the recordings.
+func TestCorpusResize(t *testing.T) {
+	t.Parallel()
+	files, _ := filepath.Glob("corpus/testdata/*.vt")
+	o, err := Start()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer o.Close()
+	seed := uint64(1)
+	if n, err := strconv.ParseUint(os.Getenv("PINAX_SEED"), 10, 64); err == nil {
+		seed = n
+	}
+	for i, f := range files {
+		t.Run(filepath.Base(f), func(t *testing.T) {
+			rec, err := os.ReadFile(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if bytes.Contains(rec, []byte{0, 1}) {
+				t.Skip("holds the mark for a change of the size")
+			}
+			r := rand.New(rand.NewPCG(seed, uint64(i)))
+			compared := 0
+			const tries = 60
+			for range tries {
+				var in []byte
+				rest := rec[:1+r.IntN(len(rec))]
+				desc := ""
+				for range 1 + r.IntN(3) {
+					n := r.IntN(len(rest) + 1)
+					w, h := 10+r.IntN(140), 3+r.IntN(50)
+					in = append(append(in, rest[:n]...), 0, 1, byte(w), byte(h))
+					rest = rest[n:]
+					desc += fmt.Sprintf(" %dx%d at %d", w, h, len(in)-4)
+				}
+				in = append(in, rest...)
+				d, same, err := against(o, 80, 24, in)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if same {
+					compared++
+				}
+				if d = withoutReplies(d); d != "" {
+					t.Fatalf("%d bytes,%s:\n%.3000s", len(in), desc, d)
+				}
+			}
+			t.Logf("%d of %d compared", compared, tries)
 		})
 	}
 }

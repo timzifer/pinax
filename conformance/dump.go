@@ -95,6 +95,9 @@ func Dump(cols, rows int, in []byte) string {
 	return d
 }
 
+// sizeMark is a change of the size in the input. It may be inside a sequence.
+var sizeMark = regexp.MustCompile(`(?s)\x00\x01..`)
+
 var saves = regexp.MustCompile(`\x1b(7|\[s|\[\?104[89]h)`)
 
 // play writes in to a new terminal and changes its size as driver.c does. It
@@ -123,11 +126,14 @@ func play(cols, rows int, in []byte, effect func(*screen.Effect), before func(s 
 // moves a cursor on a wide character to a new spacer before it. Without a
 // reflow, it cuts the scrollback, while pinax keeps the text.
 func quirk(s *screen.Screen, cols int) bool {
+	if s.Alternate() {
+		return false // it is never reflowed
+	}
 	old, rows := s.Size()
 	if c := s.Cursor(); s.Row(c.Y)[c.X].Wide() == screen.WideHead {
 		return true
 	}
-	if cols != old && !s.Mode(7) && (s.History() > 0 || s.Alternate()) {
+	if cols != old && !s.Mode(7) && s.History() > 0 {
 		return true
 	}
 	if cols > old && !s.Mode(7) {
@@ -159,6 +165,7 @@ func quirk(s *screen.Screen, cols int) bool {
 // dump also reports whether Ghostty can be expected to do the same.
 func dump(cols, rows int, in []byte) (state string, same bool) {
 	same = true
+	hidden := false // the primary screen may have become different unseen
 	var replies []byte
 	s := play(cols, rows, in, func(e *screen.Effect) {
 		if e.Kind == screen.Reply {
@@ -166,15 +173,18 @@ func dump(cols, rows int, in []byte) (state string, same bool) {
 		}
 	}, func(s *screen.Screen, n, to int) {
 		same = same && !quirk(s, to)
+		old, _ := s.Size()
+		hidden = hidden || to != old && !s.Mode(7) && s.Alternate()
 		// Nor does pinax follow what Ghostty does with a saved cursor that is
 		// on such a character or behind the text.
-		if same && saves.Match(in[:n]) {
+		if same && !s.Alternate() && saves.Match(sizeMark.ReplaceAll(in[:n], nil)) {
 			s = play(cols, rows, append(in[:n:n], "\x1b8"...), nil, nil)
 			c := s.Cursor()
 			row := s.Row(c.Y)[c.X:]
 			same = row[0].Wide() != screen.WideHead && slices.ContainsFunc(row, func(c screen.Cell) bool { return !c.Empty() })
 		}
 	})
+	same = same && (!hidden || s.Alternate())
 	cols, rows = s.Size()
 	var b strings.Builder
 	c := s.Cursor()
