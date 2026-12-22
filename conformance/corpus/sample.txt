@@ -1,0 +1,66 @@
+A sample for the recordings.
+	Tabs	and	columns
+Wide: 世界 こんにちは 안녕하세요
+Combining: é ä ñ
+Emoji: 😀 🚀
+Boxes: ┌──┬──┐ │ab│cd│ └──┴──┘
+A long line that has to wrap because it is much longer than the terminal is wide, which is eighty columns here.
+line 1: the quick brown fox
+line 2: the quick brown fox
+line 3: the quick brown fox
+line 4: the quick brown fox
+line 5: the quick brown fox
+line 6: the quick brown fox
+line 7: the quick brown fox
+line 8: the quick brown fox
+line 9: the quick brown fox
+line 10: the quick brown fox
+line 11: the quick brown fox
+line 12: the quick brown fox
+line 13: the quick brown fox
+line 14: the quick brown fox
+line 15: the quick brown fox
+line 16: the quick brown fox
+line 17: the quick brown fox
+line 18: the quick brown fox
+line 19: the quick brown fox
+line 20: the quick brown fox
+line 21: the quick brown fox
+line 22: the quick brown fox
+line 23: the quick brown fox
+line 24: the quick brown fox
+line 25: the quick brown fox
+line 26: the quick brown fox
+line 27: the quick brown fox
+line 28: the quick brown fox
+line 29: the quick brown fox
+line 30: the quick brown fox
+line 31: the quick brown fox
+line 32: the quick brown fox
+line 33: the quick brown fox
+line 34: the quick brown fox
+line 35: the quick brown fox
+line 36: the quick brown fox
+line 37: the quick brown fox
+line 38: the quick brown fox
+line 39: the quick brown fox
+line 40: the quick brown fox
+line 41: the quick brown fox
+line 42: the quick brown fox
+line 43: the quick brown fox
+line 44: the quick brown fox
+line 45: the quick brown fox
+line 46: the quick brown fox
+line 47: the quick brown fox
+line 48: the quick brown fox
+line 49: the quick brown fox
+line 50: the quick brown fox
+line 51: the quick brown fox
+line 52: the quick brown fox
+line 53: the quick brown fox
+line 54: the quick brown fox
+line 55: the quick brown fox
+line 56: the quick brown fox
+line 57: the quick brown fox
+line 58: the quick brown fox
+line 59: the quick brown fox

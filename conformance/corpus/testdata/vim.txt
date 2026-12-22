@@ -1,0 +1,24 @@
+     12 line 5: the quick brown fox     |     12 line 5: the quick brown fox
+     13 line 6: the quick brown fox     |     13 line 6: the quick brown fox
+     14 line 7: the quick brown fox     |     14 line 7: the quick brown fox
+     15 line 8: the quick brown fox     |     15 line 8: the quick brown fox
+     16 line 9: the quick brown fox     |     16 line 9: the quick brown fox
+     17 line 10: the quick brown fox    |     17 line 10: the quick brown fox
+     18 line 11: the quick brown fox    |     18 line 11: the quick brown fox
+     19 line 12: the quick brown fox    |     19 line 12: the quick brown fox
+     20 line 13: the quick brown fox    |     20 line 13: the quick brown fox
+     21 line 14: the quick brown fox    |     21 line 14: the quick brown fox
+     22 line 15: the quick brown fox    |     22 line 15: the quick brown fox
+sample.txt [+]                           sample.txt [+]
+     13 line 6: the quick brown fox
+     14 line 7: the quick brown fox
+     15 line 8: the quick brown fox
+     16 line 9: the quick brown fox
+     17 line 10: the quick brown fox
+     18 line 11: the quick brown fox
+     19 line 12: the quick brown fox
+     20 line 13: the quick brown fox
+     21 line 14: the quick brown fox
+     22 line 15: the quick brown fox
+sample.txt [+]
+:set nowrap
