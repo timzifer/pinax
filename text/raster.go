@@ -55,7 +55,14 @@ const maxGlyph = 1024
 // height is multiplied by spacing.
 func NewRasterizer(f Family, size, spacing float64) *Rasterizer {
 	r := &Rasterizer{family: f, size: size, faces: map[*Font]*font.Face{}, raster: stilus.NewRasterizer(image.Rectangle{})}
-	face := r.face(f.Regular)
+	// What these are for a font that cannot be read.
+	r.metrics = Metrics{Width: max(int(size*0.6), 1), Height: max(int(size*1.2), 1), Baseline: int(size), Underline: int(size), Strike: int(size * 0.7), Line: 1}
+	guard(func() { r.metrics = r.measure(r.face(f.Regular), spacing) })
+	return r
+}
+
+func (r *Rasterizer) measure(face *font.Face, spacing float64) Metrics {
+	size := r.size
 	scale := size / float64(face.Upem())
 	advance := size * 0.6
 	if g, ok := face.NominalGlyph('0'); ok {
@@ -66,6 +73,10 @@ func NewRasterizer(f Family, size, spacing float64) *Rasterizer {
 		ext = font.FontExtents{Ascender: 0.8 * float32(face.Upem()), Descender: -0.2 * float32(face.Upem())}
 	}
 	up, down := float64(ext.Ascender)*scale, -float64(ext.Descender)*scale
+	// Damaged fonts have any numbers. Real ones stay far below these.
+	advance = min(max(advance, 1), 4*size+1)
+	up, down = min(max(up, 0), 4*size), min(max(down, 0), 4*size)
+	ext.LineGap = min(max(ext.LineGap, 0), 4*float32(face.Upem()))
 	height := math.Round((up + down + float64(ext.LineGap)*scale) * spacing)
 	m := Metrics{Width: max(int(math.Round(advance)), 1), Height: max(int(height), 1)}
 	m.Baseline = int(math.Round((height-up-down)/2 + up))
@@ -75,8 +86,7 @@ func NewRasterizer(f Family, size, spacing float64) *Rasterizer {
 	pos := func(y float32) int { return int(math.Round(float64(m.Baseline) - float64(y)*scale)) }
 	m.Underline = min(max(pos(face.LineMetric(font.UnderlinePosition)), m.Baseline+1), m.Height-m.Line)
 	m.Strike = min(max(pos(face.LineMetric(font.StrikethroughPosition)), 0), m.Height-m.Line)
-	r.metrics = m
-	return r
+	return m
 }
 
 // Metrics returns the measures of a cell.
@@ -98,8 +108,18 @@ func (r *Rasterizer) Draw(s string, st Style, cells int) *Image {
 	if f == nil {
 		return r.missing(cells)
 	}
+	var img *Image
+	if !guard(func() { img = r.draw(f, []rune(s), imitate, cells) }) {
+		// They may be left in any state.
+		r.shaper = shaping.HarfbuzzShaper{}
+		delete(r.faces, f)
+		return r.missing(cells)
+	}
+	return img
+}
+
+func (r *Rasterizer) draw(f *Font, runes []rune, imitate Style, cells int) *Image {
 	face := r.face(f)
-	runes := []rune(s)
 	face.SetPpem(0, 0)
 	run := r.shaper.Shape(shaping.Input{
 		Text: runes, RunEnd: len(runes), Face: face, Size: fixed.Int26_6(math.Round(r.size * 64)),
@@ -107,6 +127,9 @@ func (r *Rasterizer) Draw(s string, st Style, cells int) *Image {
 	})
 	if f.color {
 		if img := r.pictures(face, &run, cells); img != nil {
+			return img
+		}
+		if img := r.paintings(face, &run, cells); img != nil {
 			return img
 		}
 	}

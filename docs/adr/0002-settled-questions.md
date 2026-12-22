@@ -12,7 +12,7 @@
 | snapshot | a specified, versioned byte format; the digest is SHA-256 |
 | policy and replies | part of M1, since programs query the terminal when they start |
 | selection, copying, search | in scope, with the scrollback in M2 |
-| shaping | go-opentype in place of go-text/typesetting, if it is at least as fast |
+| shaping | go-opentype in place of go-text/typesetting, if it is at least as fast; it is not, see [0003](0003-fonts.md) |
 | colour emoji | CBDT first, then COLRv1, then sbix |
 | text layer | in this repository first; it imports nothing from pinax, so that it can move out |
 | license | MIT, including what is taken from lux |

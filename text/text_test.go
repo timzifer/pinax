@@ -1,22 +1,25 @@
 package text_test
 
 import (
+	"bytes"
+	"flag"
+	"fmt"
+	"image"
+	"image/draw"
+	"image/png"
+	"math/rand/v2"
 	"os"
+	"runtime"
 	"testing"
 
 	"github.com/timzifer/pinax/fonts"
 	"github.com/timzifer/pinax/text"
 )
 
+var update = flag.Bool("update", false, "write the golden pictures")
+
 func family(t testing.TB) text.Family {
-	data, err := os.ReadFile("testdata/NotoColorEmoji-subset.ttf")
-	if err != nil {
-		t.Fatal(err)
-	}
-	f, err := text.Parse(data)
-	if err != nil {
-		t.Fatal(err)
-	}
+	f := parse(t, "testdata/NotoColorEmoji-subset.ttf")
 	if !f[0].Color() || f[0].Has('a') {
 		t.Error("the emoji font is not seen as one")
 	}
@@ -82,16 +85,152 @@ func TestImitated(t *testing.T) {
 	}
 }
 
-func FuzzParse(f *testing.F) {
-	data, _ := os.ReadFile("testdata/NotoColorEmoji-subset.ttf")
-	f.Add(data)
-	f.Fuzz(func(t *testing.T, data []byte) {
-		fs, err := text.Parse(data)
-		if err != nil {
-			return
+// testGlyphs are the characters of testdata/test_glyphs-glyf_colr_1.ttf from
+// github.com/googlefonts/color-fonts, which try everything COLRv1 has.
+func testGlyphs() (all []rune) {
+	for _, r := range [][2]rune{
+		{0xF0100, 0xF0103}, {0xF0200, 0xF0247}, {0xF0300, 0xF0305}, {0xF0500, 0xF0508}, {0xF0600, 0xF0603}, {0xF0700, 0xF0705},
+		{0xF0800, 0xF0803}, {0xF0900, 0xF0906}, {0xF0A00, 0xF0A1B}, {0xF0B00, 0xF0B07}, {0xF0C00, 0xF0C0A}, {0xF0D00, 0xF0D00},
+		{0xF0E00, 0xF0E01}, {0xF0F00, 0xF0F06}, {0xF1000, 0xF1000}, {0xF1100, 0xF1101}, {0xF1200, 0xF1200}, {0xF1300, 0xF1317}, {0xF1400, 0xF140F},
+	} {
+		for c := r[0]; c <= r[1]; c++ {
+			all = append(all, c)
 		}
-		r := text.NewRasterizer(text.Family{Regular: fs[0]}, 16, 1)
-		r.Draw("😀", text.Emoji, 2)
-		r.Draw("0", 0, 1)
-	})
+	}
+	return all
+}
+
+// TestPaint compares gradients, transforms and compositing with a picture that
+// was checked against what Skia draws (through blackrenderer).
+func TestPaint(t *testing.T) {
+	fs := parse(t, "testdata/test_glyphs-glyf_colr_1.ttf")
+	r := text.NewRasterizer(text.Family{Regular: fs[0]}, 40, 1)
+	m := r.Metrics()
+	w, h := 2*m.Width, m.Height
+	all := testGlyphs()
+	got := image.NewRGBA(image.Rect(0, 0, 20*w, (len(all)+19)/20*h))
+	draw.Draw(got, got.Rect, image.White, image.Point{}, draw.Src)
+	for i, c := range all {
+		img := r.Draw(string(c), text.Emoji, 2)
+		if img == nil || img.Pix == nil { // not a colour glyph
+			continue
+		}
+		src := &image.RGBA{Pix: img.Pix, Stride: img.Rect.Dx() * 4, Rect: img.Rect}
+		draw.Draw(got, img.Rect.Add(image.Pt(i%20*w, i/20*h)), src, img.Rect.Min, draw.Over)
+	}
+	if *update {
+		var b bytes.Buffer
+		if err := png.Encode(&b, got); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile("testdata/paint.png", b.Bytes(), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	data, err := os.ReadFile("testdata/paint.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want.Bounds() != got.Rect {
+		t.Fatalf("size %v, want %v", got.Rect, want.Bounds())
+	}
+	bad := map[string]int{}
+	for y := range got.Rect.Dy() {
+		for x := range got.Rect.Dx() {
+			r, g, b, _ := want.At(x, y).RGBA()
+			p := got.RGBAAt(x, y)
+			for _, d := range []int{int(r>>8) - int(p.R), int(g>>8) - int(p.G), int(b>>8) - int(p.B)} {
+				if d < -2 || d > 2 {
+					bad[fmt.Sprintf("%X", all[min(y/h*20+x/w, len(all)-1)])]++
+				}
+			}
+		}
+	}
+	// Processors round differently, which can move single pixels at the hard
+	// edges of a gradient.
+	for c, n := range bad {
+		if n > 6 {
+			t.Errorf("%s: %d values differ", c, n)
+		}
+	}
+}
+
+func parse(t testing.TB, file string) []*text.Font {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fs, err := text.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fs
+}
+
+// TestDamaged reads fonts with some bytes changed. The font reader panics on
+// some, which must not get out, and sizes must stay sane.
+func TestDamaged(t *testing.T) {
+	var files [2][]byte
+	for i, name := range []string{"NotoColorEmoji-subset", "test_glyphs-glyf_colr_1"} {
+		data, err := os.ReadFile("testdata/" + name + ".ttf")
+		if err != nil {
+			t.Fatal(err)
+		}
+		files[i] = data
+	}
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	const n = 6000
+	defer func() {
+		runtime.ReadMemStats(&after)
+		if mean := (after.TotalAlloc - before.TotalAlloc) / n; mean > 4<<20 {
+			t.Errorf("%d bytes for each font", mean)
+		}
+	}()
+	for seed := range uint64(n) {
+		data := files[seed%2]
+		r := rand.New(rand.NewPCG(seed, 1))
+		d := bytes.Clone(data)
+		for range 1 + r.IntN(6) {
+			at := r.IntN(len(d))
+			if r.IntN(2) == 0 {
+				at = r.IntN(3000)
+			}
+			d[at] = byte(r.Uint32())
+		}
+		try(t, d)
+	}
+}
+
+func try(t *testing.T, data []byte) {
+	fs, err := text.Parse(data)
+	if err != nil {
+		return
+	}
+	r := text.NewRasterizer(text.Family{Regular: fs[0]}, 16, 1)
+	if m := r.Metrics(); m.Width < 1 || m.Height < 1 || m.Width > 100 || m.Height > 250 {
+		t.Fatalf("metrics %+v", m)
+	}
+	r.Draw("😀", text.Emoji, 2)
+	r.Draw("0", 0, 1)
+	for i, c := range testGlyphs() {
+		if i%10 == len(data)%10 && fs[0].Has(c) {
+			r.Draw(string(c), text.Emoji, 2)
+		}
+	}
+}
+
+func FuzzParse(f *testing.F) {
+	for _, name := range []string{"NotoColorEmoji-subset", "test_glyphs-glyf_colr_1"} {
+		data, err := os.ReadFile("testdata/" + name + ".ttf")
+		if err != nil {
+			f.Fatal(err)
+		}
+		f.Add(data)
+	}
+	f.Fuzz(try)
 }

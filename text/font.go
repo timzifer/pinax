@@ -5,6 +5,7 @@ package text
 
 import (
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"unicode"
 
@@ -17,8 +18,80 @@ type Font struct {
 	color bool
 }
 
-// Parse reads a font file, which may be a collection of several fonts.
-func Parse(data []byte) ([]*Font, error) {
+// Parse reads a TrueType or OpenType file, which may be a collection of several
+// fonts.
+func Parse(data []byte) (fonts []*Font, err error) {
+	if !guard(func() { fonts, err = parse(data) }) {
+		return nil, errors.New("text: the font is damaged")
+	}
+	return fonts, err
+}
+
+// guard calls read, which reads a font, and reports whether it came back. The
+// font reader panics on some damaged fonts, and those come from anywhere.
+func guard(read func()) (ok bool) {
+	defer func() {
+		if !ok {
+			recover()
+		}
+	}()
+	read()
+	return true
+}
+
+// maxFonts bounds the fonts in a collection.
+const maxFonts = 256
+
+// check looks at the table directory. The font reader makes room for tables of
+// the length given there, and that can be 4 GB in a damaged font.
+func check(data []byte) error {
+	errDamaged := errors.New("text: the table directory of the font is damaged")
+	num := func(at uint64) uint64 {
+		if at+4 > uint64(len(data)) {
+			return 0
+		}
+		return uint64(binary.BigEndian.Uint32(data[at:]))
+	}
+	if len(data) < 12 {
+		return errDamaged
+	}
+	starts := []uint64{0}
+	if string(data[:4]) == "ttcf" {
+		n := num(8)
+		if n > maxFonts || 12+4*n > uint64(len(data)) {
+			return errDamaged
+		}
+		starts = starts[:0]
+		for i := range n {
+			starts = append(starts, num(12+4*i))
+		}
+	}
+	for _, start := range starts {
+		switch num(start) {
+		case 0x00010000, 0x4F54544F, 0x74727565: // 1.0, OTTO, true
+		default:
+			return errors.New("text: not a TrueType or OpenType font")
+		}
+		tables := num(start+4) >> 16
+		if start+12+16*tables > uint64(len(data)) {
+			return errDamaged
+		}
+		sum := uint64(0)
+		for i := range tables {
+			entry := start + 12 + 16*i
+			offset, length := num(entry+8), num(entry+12)
+			if sum += length; offset+length > uint64(len(data)) || sum > 2*uint64(len(data)) {
+				return errDamaged
+			}
+		}
+	}
+	return nil
+}
+
+func parse(data []byte) ([]*Font, error) {
+	if err := check(data); err != nil {
+		return nil, err
+	}
 	faces, err := font.ParseTTC(bytes.NewReader(data))
 	if err != nil {
 		return nil, err
@@ -28,7 +101,7 @@ func Parse(data []byte) ([]*Font, error) {
 	}
 	out := make([]*Font, len(faces))
 	for i, f := range faces {
-		out[i] = &Font{font: f.Font}
+		out[i] = &Font{font: f.Font, color: f.COLR != nil}
 		for _, r := range "😀❤🏠" {
 			if g, ok := f.NominalGlyph(r); ok {
 				_, bitmap := f.GlyphDataBitmap(g)
@@ -47,9 +120,8 @@ func (f *Font) Name() string { return f.font.Describe().Family }
 func (f *Font) Color() bool { return f.color }
 
 // Has reports whether the font has a glyph for r.
-func (f *Font) Has(r rune) bool {
-	_, ok := f.font.NominalGlyph(r)
-	return ok
+func (f *Font) Has(r rune) (has bool) {
+	return guard(func() { _, has = f.font.NominalGlyph(r) }) && has
 }
 
 // covers reports whether the font has all of s that is visible.
