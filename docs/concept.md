@@ -124,7 +124,7 @@ Effort: low to medium.
 | control-sequence policy and reply sink | `pinax/policy` | new |
 | input: keys (legacy, xterm modifyOtherKeys, kitty keyboard protocol), mouse (1000/1002/1003/1006), bracketed paste, focus | `pinax/input` | new |
 | recording, replay, snapshots, digests | `pinax/record` | new |
-| semantic blocks, expect API | `pinax/blocks` | new |
+| semantic blocks, expect API | `pinax/blocks`, `pinax/expect` | new |
 | Unicode: grapheme clusters, cell width, generated tables | `pinax/uni` | new, generated from the Unicode Character Database; `rivo/uniseg` (as lux uses it) as test oracle only |
 | text: font loading, fallback chain, glyph atlas, colour emoji, optional shaping | `pinax/text` | new, after the example of lux; see section 5 |
 | renderer: cells to pixels in bands, cursor, selection, damage-driven redraw | `pinax/render` | new, on stilus |
@@ -211,7 +211,7 @@ rasterizes with stilus. Every cluster is shaped on its own; ligatures across cel
 | standard library | | everywhere |
 | timzifer/stilus (MIT) | rasterizing, bands, compositing | `render`, `export` |
 | go-text/typesetting | font programs and shaping | `text` |
-| timzifer/cera (MIT) | PDF export through its editor and canvas; it brings its own dependencies (codecs, Brotli) | `export/pdf` only, so that other users do not link it |
+| timzifer/cera (MIT) | PDF export through its editor and canvas; it brings its own dependencies (codecs, Brotli) | `export/pdf` only, a module of its own, so that other users do not depend on it |
 | libghostty-vt | differential oracle | tests only, cgo, build tag |
 
 Each further dependency needs a recorded decision in `docs/adr/`.

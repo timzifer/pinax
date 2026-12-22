@@ -1,12 +1,15 @@
 // Command pinax draws terminal output from standard input as a PNG picture.
-// The input may also be a recording, of which it draws one moment.
+// The input may also be a recording, of which it draws one moment, or all as an
+// animation if the name of the output ends in .gif.
 //
 //	some-program | pinax -crlf -o out.png -cols 80 -rows 24
 //	pinax -at 12.5s -o out.png < session.pinax
+//	pinax -view 50x30 -o out.gif < session.pinax
 package main
 
 import (
 	"bytes"
+	"errors"
 	"flag"
 	"fmt"
 	"image"
@@ -15,6 +18,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/timzifer/pinax/export"
 	"github.com/timzifer/pinax/fonts"
 	"github.com/timzifer/pinax/record"
 	"github.com/timzifer/pinax/render"
@@ -39,7 +43,17 @@ func run() error {
 	fallback := flag.String("fallback", "", "font files for missing characters, separated by commas")
 	crlf := flag.Bool("crlf", false, "read a line feed as a new line, for output that did not go to a terminal")
 	at := flag.Duration("at", 1<<62, "time to draw of a recording; the default is its end")
+	view := flag.String("view", "", "size to show the terminal in, such as 50x30, without changing it")
+	speed := flag.Float64("speed", 1, "speed of an animation")
 	flag.Parse()
+
+	var vc, vr int
+	if *view != "" {
+		if n, err := fmt.Sscanf(*view, "%dx%d", &vc, &vr); n != 2 || err != nil || min(vc, vr) < 1 || max(vc, vr) > screen.MaxSize {
+			return fmt.Errorf("-view %s is not a size", *view)
+		}
+	}
+	animate := strings.HasSuffix(strings.ToLower(*out), ".gif")
 
 	family := fonts.Default()
 	if *font != "" {
@@ -68,10 +82,17 @@ func run() error {
 		if err != nil {
 			return err
 		}
+		if animate {
+			return create(*out, func(w io.Writer) error {
+				return export.GIF(w, p, r, export.GIFOptions{Speed: *speed, Cols: vc, Rows: vr})
+			})
+		}
 		if err := p.Seek(*at); err != nil {
 			return err
 		}
 		s = p.Screen()
+	} else if animate {
+		return errors.New("an animation needs a recording as input")
 	} else {
 		s = screen.New(screen.Options{Cols: *cols, Rows: *rows, CellWidth: w, CellHeight: h})
 		if *crlf {
@@ -79,13 +100,21 @@ func run() error {
 		}
 		s.Write(in)
 	}
+	if vc > 0 {
+		var v screen.Viewer
+		s = v.Show(s, vc, vr, 0)
+	}
 	img := image.NewRGBA(r.Bounds(s.Size()))
 	r.Draw(img, s, render.View{})
-	f, err := os.Create(*out)
+	return create(*out, func(w io.Writer) error { return png.Encode(w, img) })
+}
+
+func create(name string, write func(io.Writer) error) error {
+	f, err := os.Create(name)
 	if err != nil {
 		return err
 	}
-	if err := png.Encode(f, img); err != nil {
+	if err := write(f); err != nil {
 		f.Close()
 		return err
 	}

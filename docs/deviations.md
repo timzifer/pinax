@@ -23,6 +23,7 @@ These are pinax's own choice:
 
 | case | pinax | Ghostty | why |
 |---|---|---|---|
+| marks of OSC 133 when rows move inside the screen (IL, DL, scrolling in a region) | the marks stay where they are | they move with the row | shells do not do this at a prompt |
 | ED 2 with a prompt marked by OSC 133 | clears in place | may scroll into the scrollback | the simpler rule |
 | DCS cancelled by CAN or SUB | dropped | still carried out | hostile input |
 | string over its budget | dropped | cut | half a title or address is worse than none |

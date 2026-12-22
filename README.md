@@ -5,8 +5,8 @@ PNG, GIF and PDF. No cgo, every GOOS/GOARCH including WebAssembly, no allocation
 work and memory budgeted.
 
 > **Status: in development.** The terminal model and the renderer work: parser, screen, scrollback, reflow, grapheme
-> clusters, selection, search, drawing to pixels and PNG, exact recording, input and the policy. Semantic blocks, GIF
-> and PDF are to come. See [docs/concept.md](docs/concept.md) for the plan and
+> clusters, selection, search, drawing to pixels and PNG, exact recording, input, the policy, blocks of commands, GIF
+> and PDF. See [docs/concept.md](docs/concept.md) for the plan and
 > [docs/deviations.md](docs/deviations.md) for differences from xterm and Ghostty.
 
 ![Text styles, box drawing, emoji and colours drawn by pinax](docs/screenshot.png)
@@ -38,6 +38,38 @@ p.Screen()               // as it was then, to the last bit
 A recording plays back to the same bytes on arm64, amd64, 386 and WebAssembly, and checks its own digests while it does.
 A snapshot holds the whole terminal, even in the middle of a sequence, so a session can move to another process. The
 formats are described in [docs/formats.md](docs/formats.md).
+
+## Export
+
+```go
+err = export.GIF(w, player, renderer, export.GIFOptions{Speed: 2})
+err = pdf.Write(w, player.Screen(), pdf.Options{Render: render.Options{Fonts: fonts.Default()}})
+```
+
+Each picture of the GIF holds only what has changed, and only one is in memory at a time. The PDF has real text to
+search and copy, links, and an outline of the commands; emoji, and characters that no font has, are pictures.
+`export/pdf` is a module of its own, so that nothing else depends on a PDF library.
+
+## Commands
+
+```go
+b, ok := blocks.LastDone(s) // b.Line, b.Exit, blocks.Text(s, b.Output)
+
+t := expect.New(pty, screen.Options{Cols: 80, Rows: 24})
+output, exit, err := t.Run(ctx, "go test ./...")
+```
+
+This needs a shell that marks its prompts with OSC 133: fish does by itself, bash and zsh with a
+[few lines](conformance/shells). `expect` also drives full-screen programs, with `Type`, `Press` and `WaitText`.
+
+## Another width
+
+```go
+var v screen.Viewer // one for each person who looks on
+r.Draw(img, v.Show(s, 50, 30, 0), render.View{})
+```
+
+A phone reads a session of 200 columns in 50. The program does not notice.
 
 ## Input
 

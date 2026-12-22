@@ -26,7 +26,7 @@ is included. The digest says what the terminal held, not what a person saw: font
 ## Snapshot (`screen.AppendSnapshot`)
 
 `pinax snapshot 1\n`, the version of Unicode, the size and the budgets, then all state in the order of
-`screen/snapshot.go`: parser, links, clusters, styles, scrollback, both screens, modes. A row is
+`screen/snapshot.go`: parser, links, clusters, styles, scrollback, both screens, modes, marks of the shell. A row is
 `cells<<1 | wrapped`, runs of `count, style<<2 | width`, and a number for the text of each cell that can have one: a code
 point, or 0x110000 plus the index of a cluster. Restoring checks every reference.
 
