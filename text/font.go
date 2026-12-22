@@ -5,7 +5,6 @@ package text
 
 import (
 	"bytes"
-	"encoding/binary"
 	"errors"
 	"unicode"
 
@@ -38,55 +37,6 @@ func guard(read func()) (ok bool) {
 	}()
 	read()
 	return true
-}
-
-// maxFonts bounds the fonts in a collection.
-const maxFonts = 256
-
-// check looks at the table directory. The font reader makes room for tables of
-// the length given there, and that can be 4 GB in a damaged font.
-func check(data []byte) error {
-	errDamaged := errors.New("text: the table directory of the font is damaged")
-	num := func(at uint64) uint64 {
-		if at+4 > uint64(len(data)) {
-			return 0
-		}
-		return uint64(binary.BigEndian.Uint32(data[at:]))
-	}
-	if len(data) < 12 {
-		return errDamaged
-	}
-	starts := []uint64{0}
-	if string(data[:4]) == "ttcf" {
-		n := num(8)
-		if n > maxFonts || 12+4*n > uint64(len(data)) {
-			return errDamaged
-		}
-		starts = starts[:0]
-		for i := range n {
-			starts = append(starts, num(12+4*i))
-		}
-	}
-	for _, start := range starts {
-		switch num(start) {
-		case 0x00010000, 0x4F54544F, 0x74727565: // 1.0, OTTO, true
-		default:
-			return errors.New("text: not a TrueType or OpenType font")
-		}
-		tables := num(start+4) >> 16
-		if start+12+16*tables > uint64(len(data)) {
-			return errDamaged
-		}
-		sum := uint64(0)
-		for i := range tables {
-			entry := start + 12 + 16*i
-			offset, length := num(entry+8), num(entry+12)
-			if sum += length; offset+length > uint64(len(data)) || sum > 2*uint64(len(data)) {
-				return errDamaged
-			}
-		}
-	}
-	return nil
 }
 
 func parse(data []byte) ([]*Font, error) {
