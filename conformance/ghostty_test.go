@@ -258,7 +258,8 @@ func lostSpacer(cols, rows int, in []byte) bool {
 	return false
 }
 
-func compare(t *testing.T, resize bool) {
+// settings returns the time for a random comparison and where it starts.
+func settings(t *testing.T) (time.Duration, uint64) {
 	d := 10 * time.Second
 	if v := os.Getenv("PINAX_FUZZTIME"); v != "" {
 		var err error
@@ -267,6 +268,11 @@ func compare(t *testing.T, resize bool) {
 		}
 	}
 	seed, _ := strconv.ParseUint(os.Getenv("PINAX_SEED"), 10, 64)
+	return d, seed
+}
+
+func compare(t *testing.T, resize bool) {
+	d, seed := settings(t)
 	var mu sync.Mutex
 	found := map[string]string{} // by the last token, to show different causes
 	total := 0

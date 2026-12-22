@@ -43,6 +43,8 @@ const (
 	modeSync
 	modeClusters
 	modeInBandSize
+	modeNumLock
+	modeAltEscape
 	numModes
 )
 
@@ -51,10 +53,11 @@ var modeList = [numModes]int{
 	-2, -4, -12, -20,
 	1, 3, 4, 5, 6, 7, 8, 9, 12, 25, 40, 45, 47, 66, 67, 69,
 	1000, 1002, 1003, 1004, 1005, 1006, 1007, 1015, 1016, 1045, 1047, 1048, 1049,
-	2004, 2026, 2027, 2048,
+	2004, 2026, 2027, 2048, 1035, 1036,
 }
 
-const defaultModes = 1<<modeSendReceive | 1<<modeWrap | 1<<modeCursorVisible | 1<<modeRepeatKeys | 1<<modeAltScroll
+const defaultModes = 1<<modeSendReceive | 1<<modeWrap | 1<<modeCursorVisible | 1<<modeRepeatKeys | 1<<modeAltScroll |
+	1<<modeNumLock | 1<<modeAltEscape
 
 func (m modeSet) has(i mode) bool { return m>>i&1 != 0 }
 
@@ -133,7 +136,11 @@ func (s *Screen) setMode(m mode, on bool) {
 			s.restoreCursor()
 		}
 	case modeMouseX10, modeMouse, modeMouseButton, modeMouseAny:
-		s.exclusive(m, on, modeMouseX10, modeMouse, modeMouseButton, modeMouseAny)
+		// Turning off any of them turns off all, as in xterm; for the formats
+		// below only the one that is on counts.
+		for _, o := range []mode{modeMouseX10, modeMouse, modeMouseButton, modeMouseAny} {
+			s.modes.set(o, on && o == m)
+		}
 	case modeMouseUTF8, modeMouseSGR, modeMouseURXVT, modeMousePixels:
 		s.exclusive(m, on, modeMouseUTF8, modeMouseSGR, modeMouseURXVT, modeMousePixels)
 	case modeInBandSize:

@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/timzifer/pinax/parse"
 	"github.com/timzifer/pinax/policy"
@@ -554,6 +555,7 @@ func (s *Screen) osc(q *parse.String) {
 	}
 	switch n {
 	case 0, 1, 2:
+		arg = plain(arg)
 		if s.allow(policy.Title, arg) {
 			if n != 1 {
 				s.title = append(s.title[:0], arg...)
@@ -564,6 +566,7 @@ func (s *Screen) osc(q *parse.String) {
 			s.effect(&Effect{Kind: TitleChanged, Data: s.title})
 		}
 	case 7:
+		arg = plain(arg)
 		if s.allow(policy.Directory, arg) {
 			s.dir = append(s.dir[:0], arg...)
 			s.effect(&Effect{Kind: DirectoryChanged, Data: s.dir})
@@ -574,7 +577,10 @@ func (s *Screen) osc(q *parse.String) {
 			s.hyperlink(params, uri)
 		}
 	case 9:
-		s.notify(nil, arg)
+		// 9;4 is the progress of a task, as of ConEmu, and no text.
+		if string(arg) != "4" && !bytes.HasPrefix(arg, []byte("4;")) {
+			s.notify(nil, arg)
+		}
 	case 777:
 		if kind, rest, _ := bytes.Cut(arg, []byte{';'}); string(kind) == "notify" {
 			title, body, _ := bytes.Cut(rest, []byte{';'})
@@ -599,7 +605,23 @@ func (s *Screen) hyperlink(params, uri []byte) {
 			id = v
 		}
 	}
-	if len(id)+len(uri) > s.opt.Budgets.LinkBytes || !s.allow(policy.Link, uri) {
+	if len(id)+len(uri) > s.opt.Budgets.LinkBytes {
+		return
+	}
+	for _, c := range uri {
+		if c <= ' ' || c > '~' {
+			return // OSC 8 wants the rest encoded, and it could hide where the link leads
+		}
+	}
+	class := policy.OtherLink
+	if scheme, _, ok := bytes.Cut(uri, []byte{':'}); ok {
+		for _, web := range []string{"http", "https", "mailto"} {
+			if len(scheme) == len(web) && strings.EqualFold(string(scheme), web) {
+				class = policy.Link
+			}
+		}
+	}
+	if !s.allow(class, uri) {
 		return
 	}
 	if s.links.full(1) {
@@ -608,7 +630,28 @@ func (s *Screen) hyperlink(params, uri []byte) {
 	s.g.pen.link = s.links.put(link{string(id), string(uri)})
 }
 
+// plain removes from b, in place, what is not text: control characters, those
+// that change the direction of the text around them, and invalid bytes. A host
+// shows titles and notifications outside of the terminal, where such characters
+// can do harm or pretend to be something else.
+func plain(b []byte) []byte {
+	out := b[:0]
+	for len(b) > 0 {
+		r, n := utf8.DecodeRune(b)
+		switch {
+		case r == utf8.RuneError && n == 1:
+		case r < ' ', r >= 0x7f && r < 0xa0:
+		case r == 0x061c, r >= 0x200e && r <= 0x200f, r >= 0x2028 && r <= 0x202e, r >= 0x2066 && r <= 0x2069:
+		default:
+			out = append(out, b[:n]...)
+		}
+		b = b[n:]
+	}
+	return out
+}
+
 func (s *Screen) notify(title, body []byte) {
+	title, body = plain(title), plain(body)
 	if d := s.opt.Policy.Decide(policy.Request{Class: policy.Notification, Data: body}); d != policy.Drop {
 		s.effect(&Effect{Kind: Notify, Ask: d == policy.Ask, Title: title, Data: body})
 	}
