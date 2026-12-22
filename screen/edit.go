@@ -507,10 +507,10 @@ func (s *Screen) insertBlanks(n int) {
 }
 
 func (s *Screen) deleteChars(n int) {
-	s.g.pending = false
 	if !s.inMargins() {
-		return
+		return // a pending wrap stays, unlike with ICH
 	}
+	s.g.pending = false
 	r := &s.g.rows[s.g.y]
 	lo, hi := s.g.x, s.right+1
 	n = min(n, hi-lo)

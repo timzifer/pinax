@@ -78,5 +78,9 @@
  "EL 0 at pending": "abcdefghijkl\u001b[K",
  "DL bce": "a\u001b[42m\u001b[M",
  "RI bce": "\u001b[42m\u001bM",
- "ICH bce": "ab\u001b[42m\r\u001b[2@"
+ "ICH bce": "ab\u001b[42m\r\u001b[2@",
+ "DCH outside margins": "\u001b[?69h\u001b[4;7s\u001b[10Gzsd\u001b[Px",
+ "ICH outside margins": "\u001b[?69h\u001b[4;7s\u001b[10Gzsd\u001b[@x",
+ "wide outside margins": "\u001b[?69h\u001b[5;6s\u001b[6;10H\u4e16\u4e16\u4e16",
+ "wide outside margins, DEC": "\u001b(0\u001b[?69h\u001b[5;6s\u001b[6;10H\u4e16\u4e16\u4e16"
 }

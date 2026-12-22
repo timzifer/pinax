@@ -28,8 +28,10 @@ These are pinax's own choice:
 | DCS cancelled by CAN or SUB | dropped | still carried out | hostile input |
 | background of the last cell of a row, where a wide character did not fit that is gone since | stays until the cell is erased | may change when other cells of the row are erased | erasing touches only its cells |
 | character that becomes wide after CBT left the edge with a wrap pending | the wrap is off | the next character wraps in the middle of the row | looks like an oversight |
+| protected character written over a wide one | protected | not protected | looks like an oversight |
+| wide character to the right of the margins, with the character set for lines in use | wraps as without it, and as in xterm | wraps later | looks like an oversight |
 | string over its budget | dropped | cut | half a title or address is worse than none |
-| variation selector after an emoji that takes a skin tone, mode 2027 off | kept, as after other emoji | dropped | looks like an oversight |
+| variation selector after an emoji that takes a skin tone, mode 2027 off | kept, as after other emoji; a skin tone then stands alone | dropped | looks like an oversight |
 | wide cluster in a region of one column, mode 2027 on | stays narrow | moves on without end of the row | no half characters |
 | mark of the empty cell where a wide character wrapped | cleared with the character | in some cases kept or lost | not visible |
 
