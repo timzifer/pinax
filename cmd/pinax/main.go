@@ -45,6 +45,7 @@ func run() error {
 	at := flag.Duration("at", 1<<62, "time to draw of a recording; the default is its end")
 	view := flag.String("view", "", "size to show the terminal in, such as 50x30, without changing it")
 	speed := flag.Float64("speed", 1, "speed of an animation")
+	ligatures := flag.Bool("ligatures", false, "join characters such as -> if the font does")
 	flag.Parse()
 
 	var vc, vr int
@@ -74,7 +75,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	r := render.New(render.Options{Fonts: family, Size: *size, Padding: *pad})
+	r := render.New(render.Options{Fonts: family, Size: *size, Padding: *pad, Ligatures: *ligatures})
 	w, h := r.Cell()
 	var s *screen.Screen
 	if bytes.HasPrefix(in, []byte(record.Magic)) {

@@ -159,7 +159,7 @@ func (r *Rasterizer) draw(f *Font, runes []rune, imitate Style, cells int) *Imag
 		}
 		x += float64(g.Advance) / 64 * scale
 	}
-	return r.fill(cells, imitate&Bold != 0)
+	return r.fill(cells, 1, imitate&Bold != 0)
 }
 
 // script returns the script of the first rune that has one.
@@ -196,8 +196,8 @@ func (r *Rasterizer) outline(o font.GlyphOutline, x, y, scale, slant float64) {
 }
 
 // fill rasterizes the path. Text may stick out half a cell on both sides, but
-// not into other rows.
-func (r *Rasterizer) fill(cells int, bold bool) *Image {
+// not into other rows. The path is stretched across by stretch.
+func (r *Rasterizer) fill(cells int, stretch float64, bold bool) *Image {
 	if r.path.Empty() {
 		return nil
 	}
@@ -205,9 +205,9 @@ func (r *Rasterizer) fill(cells int, bold bool) *Image {
 	m := &mask{rect: image.Rect(-(w+1)/2, 0, cells*w+(w+1)/2, r.metrics.Height)}
 	m.pix = make([]uint8, m.rect.Dx()*m.rect.Dy())
 	r.raster.SetClip(m.rect)
-	r.raster.Fill(&r.path, stilus.Identity, stilus.NonZero, m)
+	r.raster.Fill(&r.path, stilus.Matrix{stretch, 0, 0, 1, 0, 0}, stilus.NonZero, m)
 	if bold {
-		shift := stilus.Matrix{1, 0, 0, 1, max(r.size/28, 0.5), 0}
+		shift := stilus.Matrix{stretch, 0, 0, 1, max(r.size/28, 0.5), 0}
 		r.raster.Fill(&r.path, shift, stilus.NonZero, m)
 	}
 	return m.image()
@@ -223,7 +223,7 @@ func (r *Rasterizer) missing(cells int) *Image {
 	r.path.Rect(line, bottom-line, w-2*line, line)
 	r.path.Rect(line, top+line, line, bottom-top-2*line)
 	r.path.Rect(w-2*line, top+line, line, bottom-top-2*line)
-	return r.fill(cells, false)
+	return r.fill(cells, 1, false)
 }
 
 // mask collects coverage. What is drawn twice keeps the larger value.

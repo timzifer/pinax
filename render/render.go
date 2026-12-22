@@ -33,6 +33,9 @@ type Options struct {
 	Selection, Mark screen.Color
 	// BoldIsBright shows bold text in the first eight colours in the bright ones.
 	BoldIsBright bool
+	// Ligatures draws characters such as -> and != as the font joins them. This
+	// is for punctuation of one style only; the cells stay what they are.
+	Ligatures bool
 	// Workers is the largest number of goroutines that draw at once. The
 	// default is the number of processors.
 	Workers int
@@ -61,6 +64,7 @@ type Renderer struct {
 	m      text.Metrics
 
 	glyphs map[key]*text.Image
+	joined map[key][]*text.Image // ligatures, by cell
 	ascii  [4][128]*text.Image
 	known  [4][128]bool
 	bytes  int
@@ -124,7 +128,7 @@ func New(opt Options) *Renderer {
 	if opt.Workers <= 0 {
 		opt.Workers = runtime.GOMAXPROCS(0)
 	}
-	r := &Renderer{opt: opt, raster: text.NewRasterizer(opt.Fonts, opt.Size, opt.Spacing), glyphs: map[key]*text.Image{}}
+	r := &Renderer{opt: opt, raster: text.NewRasterizer(opt.Fonts, opt.Size, opt.Spacing), glyphs: map[key]*text.Image{}, joined: map[key][]*text.Image{}}
 	r.m = r.raster.Metrics()
 	return r
 }
@@ -152,7 +156,7 @@ func (r *Renderer) Draw(dst *image.RGBA, s *screen.Screen, v View) image.Rectang
 		r.dirty = make([]bool, rows)
 	}
 	if r.bytes > maxGlyphs {
-		r.glyphs, r.bytes = map[key]*text.Image{}, 0
+		r.glyphs, r.joined, r.bytes = map[key]*text.Image{}, map[key][]*text.Image{}, 0
 		r.known = [4][128]bool{}
 	}
 	r.look(s, v)
@@ -292,6 +296,9 @@ func (r *Renderer) look(s *screen.Screen, v View) {
 			}
 			out[x] = l
 		}
+		if r.opt.Ligatures {
+			r.join(s, cells[:min(len(cells), len(out))], out)
+		}
 	}
 
 	c := s.Cursor()
@@ -342,6 +349,70 @@ func (r *Renderer) look(s *screen.Screen, v View) {
 	}
 }
 
+// maxJoin bounds the characters that are shaped at once.
+const maxJoin = 32
+
+// join replaces the glyphs of ligatures in a row.
+func (r *Renderer) join(s *screen.Screen, cells []screen.Cell, out []look) {
+	for x := 0; x < len(cells); {
+		// A run of punctuation in one style.
+		from := x
+		var style screen.Style
+		r.buf = r.buf[:0]
+		for ; x < len(cells) && x-from < maxJoin && out[x].glyph != nil; x++ {
+			r.buf = s.AppendText(r.buf, cells[x])
+			if len(r.buf) != x-from+1 || !punctuation(r.buf[x-from]) {
+				break
+			}
+			if st := s.Style(cells[x]); x == from {
+				style = st
+			} else if st != style {
+				break
+			}
+		}
+		if x-from < 2 {
+			x = max(x, from+1)
+			continue
+		}
+		for i, g := range r.ligatures(r.buf[:x-from], style.Attr) {
+			if g != nil {
+				out[from+i].glyph = g
+			}
+		}
+	}
+}
+
+func punctuation(b byte) bool {
+	return b > ' ' && b < 0x7F && !(b >= '0' && b <= '9' || b >= 'A' && b <= 'Z' || b >= 'a' && b <= 'z')
+}
+
+// ligatures returns the glyph of each cell of s that is part of a ligature.
+func (r *Renderer) ligatures(s []byte, attr screen.Attr) []*text.Image {
+	st := textStyle(attr)
+	if g, ok := r.joined[key{string(s), st, 0}]; ok {
+		return g
+	}
+	g := r.raster.DrawLigatures(string(s), st)
+	r.joined[key{string(s), st, 0}] = g
+	r.bytes += 128 + len(s)
+	for _, g := range g {
+		if g != nil {
+			r.bytes += 64 + len(g.Alpha)
+		}
+	}
+	return g
+}
+
+func textStyle(attr screen.Attr) (st text.Style) {
+	if attr&screen.Bold != 0 {
+		st |= text.Bold
+	}
+	if attr&screen.Italic != 0 {
+		st |= text.Italic
+	}
+	return st
+}
+
 // resolve returns the value of c, or the entry def of the colours.
 func (r *Renderer) resolve(c screen.Color, def int) uint32 {
 	if i, ok := c.Palette(); ok {
@@ -388,13 +459,7 @@ func (r *Renderer) style(st screen.Style, reverse bool) look {
 
 // glyph returns the drawn text of a cell, or nil if there is nothing to see.
 func (r *Renderer) glyph(s *screen.Screen, c screen.Cell, attr screen.Attr) *text.Image {
-	var st text.Style
-	if attr&screen.Bold != 0 {
-		st |= text.Bold
-	}
-	if attr&screen.Italic != 0 {
-		st |= text.Italic
-	}
+	st := textStyle(attr)
 	r.buf = s.AppendText(r.buf[:0], c)
 	if len(r.buf) == 1 {
 		b := r.buf[0]

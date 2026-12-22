@@ -61,6 +61,11 @@ After a change of the size:
 
 `driver.c` and `dump.go` recognize these states, and the comparison leaves such inputs out.
 
+Joined characters: with `render.Options.Ligatures`, punctuation such as `->` is drawn as the font joins it, but not across
+a change of the style. Arabic letters stay in their isolated forms. Joining them would need the text from right to left,
+and a terminal shows cells in the order the program sends them; programs that support Arabic, such as Vim, send the
+joined forms themselves.
+
 ## From xterm
 
 | case | pinax | xterm | why |

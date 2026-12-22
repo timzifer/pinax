@@ -23,6 +23,8 @@ img := image.NewRGBA(r.Bounds(s.Size()))
 r.Draw(img, s, render.View{}) // later calls draw only what has changed
 ```
 
+With `render.Options{Ligatures: true}`, characters such as `->` and `!=` are joined as the font does it.
+
 ## Recording
 
 ```go
