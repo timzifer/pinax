@@ -252,8 +252,4 @@ pinax knows nothing about yardpass. Every feature it needs is phrased generally.
 
 ## 10. Open questions
 
-- The snapshot format: a stable, versioned byte format or a Go-only form? (Proposal: a specified byte format, because
-  digests and handoff need it to be stable.)
-- The default policy for query replies when no viewer is attached: fixed values, or drop?
 - The name and scope of an extracted text library (section 5, way B).
-- License: MIT (proposed, like stilus and cera).

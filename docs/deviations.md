@@ -38,6 +38,7 @@ After a change of the size:
 | cursor on a wide character that moves to the next row | stays on the character | on the empty cell before it |
 | saved cursor behind the text of its row | treated like the cursor | moved to some place in the text |
 | empty cell with a background, left by a wide character | keeps the background | lost if at the end of a line |
+| empty cell with a link or underline at the end of a line, left by a wide character in a single column | dropped | kept |
 | rows that get wider without a reflow | no longer count as wrapped | depends on the memory page |
 | scrollback that gets narrower without a reflow | the text comes back with the width | cut |
 | tab stops | kept, as xterm; new columns get the default | reset |

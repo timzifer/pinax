@@ -12,6 +12,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/timzifer/pinax/screen"
 )
 
 const cols, rows = 12, 6
@@ -190,7 +192,9 @@ func TestGhosttyResize(t *testing.T) {
 // its memory page happens to be wide enough already. pinax drops them always.
 var (
 	noReflow = regexp.MustCompile(`\x1b\[\?(7l|47h|1047h|1049h)`)
-	wraps    = regexp.MustCompile(`(?m)^h?\d+ wraps\n`)
+	// With reverse wrapping the cursor depends on the marks too.
+	usesWraps = regexp.MustCompile(`\x1b\[\?45h`)
+	wraps     = regexp.MustCompile(`(?m)^h?\d+ wraps\n`)
 )
 
 // against returns where pinax and Ghostty differ after in, which may hold
@@ -208,9 +212,50 @@ func against(o *Oracle, cols, rows int, in []byte) (d string, same bool, err err
 		return "", false, nil
 	}
 	if text := sizeMark.ReplaceAll(in, nil); len(text) < len(in) && noReflow.Match(text) {
+		if usesWraps.Match(text) {
+			return "", false, nil
+		}
 		got, want = wraps.ReplaceAllString(got, ""), wraps.ReplaceAllString(want, "")
 	}
-	return diff(got, want), true, nil
+	d = diff(got, want)
+	if d != "" && onlyBlank(d) && lostSpacer(cols, rows, in) {
+		return "", false, nil
+	}
+	return d, true, nil
+}
+
+// onlyBlank reports whether d is only about cells without text and background.
+func onlyBlank(d string) bool {
+	for l := range strings.Lines(d) {
+		if l = strings.TrimSpace(l); l != "" && !blankCell.MatchString(l) {
+			return false
+		}
+	}
+	return true
+}
+
+var blankCell = regexp.MustCompile(`^(pinax|ghostty)\s+h?\d+,\d+  w[03] \S+ - `)
+
+// lostSpacer reports whether there was at some time an empty cell left by a
+// wide character that wrapped, without that character, or by one that did not
+// fit at all. Ghostty then keeps the style of the empty cell in more cases.
+func lostSpacer(cols, rows int, in []byte) bool {
+	for n := range in {
+		s := play(cols, rows, in[:n+1], nil, nil)
+		w, h := s.Size()
+		for y := range h {
+			// In a single column a wide character leaves only its style.
+			if c := s.Row(y)[0]; w == 1 && c.Empty() && s.Style(c) != (screen.Style{}) {
+				return true
+			}
+		}
+		for y := range h - 1 {
+			if s.Row(y)[w-1].Wide() == screen.WideSpacer && s.Row(y + 1)[0].Wide() != screen.WideHead {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func compare(t *testing.T, resize bool) {
