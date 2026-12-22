@@ -1,0 +1,24 @@
+          0. Exit
+          1. Test VT220 features
+          2. Test cursor-movement
+          3. Test page-format controls
+          4. Test page-movement controls
+          5. Test reporting functions
+          6. Test screen-display functions
+
+          Enter choice number (0 - 6): 7
+          Bad choice, try again:
+
+
+
+
+
+
+
+
+
+
+
+
+
+

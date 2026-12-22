@@ -152,26 +152,27 @@ func (s *Screen) exclusive(m mode, on bool, group ...mode) {
 }
 
 // switchTo selects a screen, and clears it if erase is set. The cursor and pen
-// move along afterwards, so that the screen is cleared in its own background.
+// move along first, so that the screen is cleared in the current background, as
+// in xterm.
 func (s *Screen) switchTo(alt, erase bool) {
 	to := &s.primary
 	if alt {
 		to = &s.alternate
 	}
 	from := s.g
-	s.g = to
-	s.penOK = false
+	if from != to {
+		to.x, to.y, to.pending = from.x, from.y, from.pending
+		to.pen, to.sets = from.pen, from.sets
+		from.pen.link, to.pen.link = 0, 0
+		s.g = to
+		s.penOK = false
+		s.damageAll()
+	}
 	if erase {
+		pending := to.pending && from != to
 		s.eraseDisplay(2, false)
+		to.pending = pending
 	}
-	if from == to {
-		return
-	}
-	to.x, to.y, to.pending = from.x, from.y, from.pending
-	to.pen, to.sets = from.pen, from.sets
-	from.pen.link, to.pen.link = 0, 0
-	s.penOK = false
-	s.damageAll()
 }
 
 func (s *Screen) saveCursor() {
@@ -205,5 +206,6 @@ func (s *Screen) softReset() {
 	s.g.saved = savedCursor{}
 	s.penOK = false
 	s.modifyKeys = 0
+	s.rectExtent = false
 	s.shape, s.blink = CursorDefault, false
 }

@@ -12,6 +12,30 @@ type colors struct {
 	val [259]Color
 }
 
+// Colors are RGB colours: the palette, then the foreground, background and
+// cursor.
+type Colors [259]Color
+
+// DefaultColors returns xterm's palette with light grey text on black.
+func DefaultColors() *Colors {
+	c := &Colors{
+		RGB(0, 0, 0), RGB(205, 0, 0), RGB(0, 205, 0), RGB(205, 205, 0),
+		RGB(0, 0, 238), RGB(205, 0, 205), RGB(0, 205, 205), RGB(229, 229, 229),
+		RGB(127, 127, 127), RGB(255, 0, 0), RGB(0, 255, 0), RGB(255, 255, 0),
+		RGB(92, 92, 255), RGB(255, 0, 255), RGB(0, 255, 255), RGB(255, 255, 255),
+	}
+	level := [6]uint8{0, 95, 135, 175, 215, 255}
+	for i := range 216 {
+		c[16+i] = RGB(level[i/36], level[i/6%6], level[i%6])
+	}
+	for i := range 24 {
+		v := uint8(8 + 10*i)
+		c[232+i] = RGB(v, v, v)
+	}
+	c[Foreground], c[Background], c[CursorColor] = c[7], c[0], c[7]
+	return c
+}
+
 // Names of the default colours for ColorOverride.
 const (
 	Foreground = 256 + iota
@@ -32,7 +56,7 @@ func (s *Screen) colorCommand(n int, arg []byte, bell bool) {
 		if string(spec) == "?" {
 			r, g, b, ok := s.colors.val[i].RGB()
 			if !ok {
-				return // only the host knows its colours
+				r, g, b, _ = s.opt.Colors[i].RGB()
 			}
 			name := strconv.Itoa(i - Foreground + 10)
 			if i < 256 {
