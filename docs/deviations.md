@@ -28,6 +28,20 @@ These are pinax's own choice:
 | string over its budget | dropped | cut | half a title or address is worse than none |
 | mark of the empty cell where a wide character wrapped | cleared with the character | in some cases kept or lost | not visible |
 
+After a change of the size:
+
+| case | pinax | Ghostty |
+|---|---|---|
+| a line wraps into a row that was erased since | the line ends there | joined with the next, unrelated line |
+| cursor on a wide character that moves to the next row | stays on the character | on the empty cell before it |
+| saved cursor behind the text of its row | treated like the cursor | moved to some place in the text |
+| empty cell with a background, left by a wide character | keeps the background | lost if at the end of a line |
+| rows that get wider without a reflow | no longer count as wrapped | depends on the memory page |
+| scrollback that gets narrower without a reflow | the text comes back with the width | cut |
+| tab stops | kept, as xterm; new columns get the default | reset |
+
+`driver.c` and `dump.go` recognize these states, and the comparison leaves such inputs out.
+
 ## From xterm
 
 | case | pinax | xterm | why |

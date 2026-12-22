@@ -32,6 +32,9 @@ type Budgets struct {
 	Links int
 	// LinkBytes is the longest address, with its id, of a hyperlink.
 	LinkBytes int
+	// Scrollback is the memory for rows that scrolled off the top in bytes. A
+	// negative value turns the scrollback off.
+	Scrollback int
 }
 
 func (b *Budgets) defaults() {
@@ -46,6 +49,10 @@ func (b *Budgets) defaults() {
 	def(&b.ClusterBytes, 128)
 	def(&b.Links, 1<<12)
 	def(&b.LinkBytes, 2083)
+	if b.Scrollback == 0 {
+		b.Scrollback = 10 << 20
+	}
+	b.Scrollback = max(b.Scrollback, 0)
 	b.Styles = min(max(b.Styles, 8), styleMask)
 	b.Clusters = min(max(b.Clusters, 8), clusterBit-1)
 	b.Links = max(b.Links, 2)
@@ -128,6 +135,7 @@ type charsets struct {
 }
 
 type savedCursor struct {
+	set     bool
 	x, y    int
 	pending bool
 	origin  bool
@@ -178,6 +186,7 @@ type Screen struct {
 
 	primary, alternate grid
 	g                  *grid // the active one
+	hist               history
 
 	top, bottom, left, right int // margins, inclusive
 	modes                    modeSet
@@ -219,6 +228,7 @@ func New(o Options) *Screen {
 	s.styles = newTable[Style](o.Budgets.Styles)
 	s.clusters = newTable[string](o.Budgets.Clusters)
 	s.links = newTable[link](o.Budgets.Links)
+	s.hist.init(o.Budgets.Scrollback, s.cols)
 	s.primary.rows = makeRows(s.cols, s.rows)
 	s.alternate.rows = makeRows(s.cols, s.rows)
 	s.reset()
@@ -239,51 +249,6 @@ func makeRows(cols, rows int) []row {
 
 // Write applies output of the program. It never fails.
 func (s *Screen) Write(b []byte) { s.parser.Write(b) }
-
-// Resize changes the size. Text is cut or padded at the right and at the
-// bottom; if the cursor would be cut off, rows leave at the top instead.
-func (s *Screen) Resize(cols, rows int) {
-	cols, rows = clamp(cols, 1, MaxSize), clamp(rows, 1, MaxSize)
-	if cols == s.cols && rows == s.rows {
-		return
-	}
-	for _, g := range []*grid{&s.primary, &s.alternate} {
-		old := g.rows
-		if drop := g.y - rows + 1; drop > 0 {
-			old = old[drop:]
-			g.y -= drop
-			g.saved.y = max(g.saved.y-drop, 0)
-		}
-		g.rows = makeRows(cols, rows)
-		for i := range min(rows, len(old)) {
-			copy(g.rows[i].cells, old[i].cells)
-			g.rows[i].wrapped = old[i].wrapped && cols == s.cols
-			if cols < s.cols {
-				if last := &g.rows[i].cells[cols-1]; last.Wide() == WideHead {
-					*last = Cell{}
-				}
-			} else if c := &g.rows[i].cells[s.cols-1]; cols > s.cols && c.Wide() == WideSpacer {
-				*c = Cell{}
-			}
-		}
-		if g.x >= cols || cols != s.cols {
-			g.pending = false
-		}
-		g.x = min(g.x, cols-1)
-	}
-	if cols != s.cols {
-		tabs := make([]bool, cols)
-		for i := copy(tabs, s.tabs); i < cols; i++ {
-			tabs[i] = i%8 == 0
-		}
-		s.tabs = tabs
-	}
-	s.cols, s.rows = cols, rows
-	s.resetMargins()
-	if s.modes.has(modeInBandSize) {
-		s.reportSize(48)
-	}
-}
 
 // Size returns the number of columns and rows.
 func (s *Screen) Size() (cols, rows int) { return s.cols, s.rows }
@@ -398,6 +363,7 @@ func (s *Screen) reset() {
 		*g = grid{rows: rows}
 	}
 	s.g = &s.primary
+	s.hist.clear()
 	s.modes = defaultModes
 	s.savedModes = defaultModes
 	s.tabs = make([]bool, s.cols)
@@ -429,24 +395,45 @@ func (s *Screen) setPen() {
 	s.penOK = true
 }
 
-// collect drops styles, clusters and links that no cell uses.
+// collect drops styles, clusters and links that no cell uses. If the tables are
+// full of what the scrollback uses, its older half goes, again and again.
 func (s *Screen) collect() {
 	if s.styles.wait > 0 {
 		s.styles.wait--
 		return
 	}
+	for {
+		s.sweep()
+		if !s.styles.full(s.styles.max/8+2) && !s.clusters.full(s.clusters.max/8+1) && !s.links.full(s.links.max/8+1) {
+			return
+		}
+		if len(s.hist.chunks) == 0 {
+			s.styles.wait = 1024
+			return
+		}
+		s.hist.drop()
+	}
+}
+
+func (s *Screen) sweep() {
 	styles := make([]uint32, len(s.styles.vals))
 	clusters := make([]uint32, len(s.clusters.vals))
 	links := make([]uint32, len(s.links.vals))
+	use := func(cells []Cell) {
+		for _, c := range cells {
+			styles[c.style()] = 1
+			if c.text&clusterBit != 0 {
+				clusters[c.text&^clusterBit] = 1
+			}
+		}
+	}
+	for _, c := range s.hist.chunks {
+		use(c.cells)
+	}
 	grids := []*grid{&s.primary, &s.alternate}
 	for _, g := range grids {
 		for i := range g.rows {
-			for _, c := range g.rows[i].cells {
-				styles[c.style()] = 1
-				if c.text&clusterBit != 0 {
-					clusters[c.text&^clusterBit] = 1
-				}
-			}
+			use(g.rows[i].cells)
 		}
 		links[g.pen.link] = 1
 		links[g.saved.pen.link] = 1
@@ -463,22 +450,24 @@ func (s *Screen) collect() {
 	}
 	s.styles.keep(styles)
 	s.clusters.keep(clusters)
+	renumber := func(cells []Cell) {
+		for j, c := range cells {
+			if c.text&clusterBit != 0 {
+				c.text = clusterBit | clusters[c.text&^clusterBit]
+			}
+			c.meta = c.meta&^styleMask | styles[c.style()]
+			cells[j] = c
+		}
+	}
+	for _, c := range s.hist.chunks {
+		renumber(c.cells)
+	}
 	for _, g := range grids {
 		for i := range g.rows {
-			cells := g.rows[i].cells
-			for j, c := range cells {
-				if c.text&clusterBit != 0 {
-					c.text = clusterBit | clusters[c.text&^clusterBit]
-				}
-				c.meta = c.meta&^styleMask | styles[c.style()]
-				cells[j] = c
-			}
+			renumber(g.rows[i].cells)
 		}
 		g.pen.link = links[g.pen.link]
 		g.saved.pen.link = links[g.saved.pen.link]
 	}
 	s.penOK = false
-	if s.styles.full(s.styles.max/8+2) || s.clusters.full(s.clusters.max/8+1) || s.links.full(s.links.max/8+1) {
-		s.styles.wait = 1024
-	}
 }

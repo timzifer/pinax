@@ -177,7 +177,7 @@ func (s *Screen) switchTo(alt, erase bool) {
 
 func (s *Screen) saveCursor() {
 	g := s.g
-	g.saved = savedCursor{g.x, g.y, g.pending, s.modes.has(modeOrigin), g.pen, g.sets}
+	g.saved = savedCursor{true, g.x, g.y, g.pending, s.modes.has(modeOrigin), g.pen, g.sets}
 }
 
 func (s *Screen) restoreCursor() {

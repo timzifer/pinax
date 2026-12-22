@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"os"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -28,8 +30,12 @@ var fixed = []string{
 var modes = []string{"4", "20", "?1", "?5", "?6", "?7", "?45", "?47", "?69", "?1045", "?1047", "?1048", "?1049", "?2004", "?1000", "?1006"}
 
 // token returns one random piece of terminal output.
-func token(r *rand.Rand) string {
-	switch n := r.IntN(20); {
+func token(r *rand.Rand, resize bool) string {
+	n := r.IntN(20)
+	if resize && r.IntN(12) == 0 {
+		return string([]byte{0, 1, byte(1 + r.IntN(20)), byte(1 + r.IntN(10))})
+	}
+	switch {
 	case n < 6:
 		b := make([]byte, 1+r.IntN(1+r.IntN(20)))
 		for i := range b {
@@ -40,6 +46,9 @@ func token(r *rand.Rand) string {
 		return []string{"世", "界", "é", "e\u0301", "😀", "\u0301", "─", "\u200d", "ａ"}[r.IntN(9)]
 	case n < 11:
 		f := fixed[r.IntN(len(fixed))]
+		if resize && f == "\x1bH" {
+			return "" // Ghostty resets the tab stops with the width, xterm does not
+		}
 		if f == "\x1b#8" {
 			return "\x1b[m" + f // Ghostty fills in the colours of the pen
 		}
@@ -64,6 +73,11 @@ func token(r *rand.Rand) string {
 	num := func() string { return strconv.Itoa(1 + r.IntN(1+r.IntN(15))) }
 	arg := ""
 	switch f {
+	case "g", "?W":
+		if resize {
+			return ""
+		}
+		arg = "0"
 	case "m":
 		arg = []string{"0", "1", "2", "3", "4", "7", "9", "21", "22", "24", "27", "31", "42", "39", "49", "53", "4:3", "38;5;9", "48;2;1;2;3", "58:2::1:2:3", "38:5:7"}[r.IntN(21)]
 	case "H", "f", "r", "s":
@@ -72,7 +86,7 @@ func token(r *rand.Rand) string {
 		}
 	case "b":
 		return "z\x1b[" + num() + "b" // Ghostty also repeats what came long before
-	case "J", "K", "g", "\"q":
+	case "J", "K", "\"q":
 		arg = strconv.Itoa(r.IntN(3))
 	case "!p":
 	case "n":
@@ -88,7 +102,7 @@ func token(r *rand.Rand) string {
 }
 
 func diff(a, b string) string {
-	a, b = spacers(a), spacers(b)
+	a, b = spacers(a, b), spacers(b, a)
 	in := func(s string) map[string]bool {
 		m := map[string]bool{}
 		for l := range strings.Lines(s) {
@@ -114,19 +128,53 @@ func diff(a, b string) string {
 // spacers turns the spacers in the last column into plain empty cells. Ghostty
 // keeps or drops the mark in some cases where it should not
 // (docs/deviations.md), so the marks themselves are not compared.
-func spacers(d string) string {
-	at := "," + strconv.Itoa(cols-1) + "  w"
-	d = strings.ReplaceAll(d, at+"3 ", at+"0 ")
-	for y := range rows { // an empty cell in the default style is not listed
-		d = strings.ReplaceAll(d, fmt.Sprintf("\n%d%s0 - - - u0  \n", y, at), "\n")
+//
+// In the scrollback Ghostty may also change the style of a spacer when the
+// character goes, so a cell that is a spacer in either dump is left out.
+func spacers(d, other string) string {
+	out := map[string]bool{}
+	for l := range strings.Lines(d + other) {
+		if l[0] == 'h' && strings.Contains(l, "  w3 ") {
+			out[strings.Fields(l)[0]] = true
+		}
 	}
-	return d
+	var b strings.Builder
+	for l := range strings.Lines(d) {
+		if l[0] == 'h' && strings.Contains(l, "  w") && out[strings.Fields(l)[0]] {
+			continue
+		}
+		if l[0] == 'h' && strings.Contains(l, "  w0 - - - u0  http") {
+			continue // a link without text, from a wide character in a single column
+		}
+		l = strings.Replace(l, "  w3 ", "  w0 ", 1)
+		if !strings.HasSuffix(l, "  w0 - - - u0  \n") { // an empty default cell is not listed
+			b.WriteString(l)
+		}
+	}
+	return b.String()
 }
 
 // TestGhostty compares pinax with libghostty-vt on random output.
 // PINAX_FUZZTIME sets how long it runs, and PINAX_SEED where it starts.
 func TestGhostty(t *testing.T) {
 	t.Parallel()
+	compare(t, false)
+}
+
+// TestGhosttyResize does the same with changes of the size.
+func TestGhosttyResize(t *testing.T) {
+	t.Parallel()
+	compare(t, true)
+}
+
+// Without a reflow, Ghostty keeps the wrap marks of rows that get wider only if
+// its memory page happens to be wide enough already. pinax drops them always.
+var (
+	noReflow = regexp.MustCompile(`\x1b\[\?(7l|47h|1047h|1049h)`)
+	wraps    = regexp.MustCompile(`(?m)^h?\d+ wraps\n`)
+)
+
+func compare(t *testing.T, resize bool) {
 	d := 10 * time.Second
 	if v := os.Getenv("PINAX_FUZZTIME"); v != "" {
 		var err error
@@ -139,6 +187,7 @@ func TestGhostty(t *testing.T) {
 	found := map[string]string{} // by the last token, to show different causes
 	total := 0
 	var wg sync.WaitGroup
+	var skipped atomic.Int64
 	o, err := Start()
 	if err == nil {
 		_, err = o.Dump(cols, rows, nil)
@@ -148,23 +197,36 @@ func TestGhostty(t *testing.T) {
 	}
 	defer o.Close()
 	end := time.Now().Add(d)
-	for w := range runtime.NumCPU() * 2 {
+	for w := range runtime.NumCPU() {
 		wg.Go(func() {
 			r := rand.New(rand.NewPCG(seed, uint64(w)))
 			n := 0
 			for ; time.Now().Before(end); n++ {
 				toks := make([]string, 1+r.IntN(30))
 				for i := range toks {
-					toks[i] = token(r)
+					toks[i] = token(r, resize)
 				}
 				check := func(toks []string) string {
 					in := []byte(strings.Join(toks, ""))
+					got, same := dump(cols, rows, in)
+					if !same {
+						skipped.Add(1)
+						return ""
+					}
 					want, err := o.Dump(cols, rows, in)
 					if err != nil {
 						t.Error("oracle died on ", strconv.Quote(string(in)), err)
 						return ""
 					}
-					return diff(Dump(cols, rows, in), want)
+					// See unsure in driver.c.
+					if strings.HasPrefix(want, "unsure\n") {
+						skipped.Add(1)
+						return ""
+					}
+					if resize && noReflow.Match(in) {
+						got, want = wraps.ReplaceAllString(got, ""), wraps.ReplaceAllString(want, "")
+					}
+					return diff(got, want)
 				}
 				if check(toks) == "" {
 					if t.Failed() {
@@ -195,7 +257,7 @@ func TestGhostty(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	t.Logf("%d inputs", total)
+	t.Logf("%d inputs, %d skipped", total, skipped.Load())
 	for _, m := range found {
 		t.Error(m)
 	}

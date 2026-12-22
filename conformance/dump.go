@@ -3,11 +3,14 @@ package conformance
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
 	"os/exec"
+	"regexp"
+	"slices"
 	"strings"
 	"sync"
 
@@ -88,13 +91,91 @@ func (o *Oracle) Dump(cols, rows int, in []byte) (string, error) {
 
 // Dump returns the state of pinax in the format of the driver.
 func Dump(cols, rows int, in []byte) string {
+	d, _ := dump(cols, rows, in)
+	return d
+}
+
+var saves = regexp.MustCompile(`\x1b(7|\[s|\[\?104[89]h)`)
+
+// play writes in to a new terminal and changes its size as driver.c does. It
+// calls before ahead of each change, with the number of bytes read so far.
+func play(cols, rows int, in []byte, effect func(*screen.Effect), before func(s *screen.Screen, n, cols int)) *screen.Screen {
+	s := screen.New(screen.Options{Cols: cols, Rows: rows, Effect: effect})
+	done := 0
+	for {
+		text, rest, ok := bytes.Cut(in[done:], []byte{0, 1})
+		if !ok || len(rest) < 2 {
+			s.Write(in[done:])
+			return s
+		}
+		s.Write(text)
+		done += len(text)
+		if before != nil {
+			before(s, done, int(rest[0]))
+		}
+		s.Resize(int(rest[0]), int(rest[1]))
+		done += 4
+	}
+}
+
+// quirk reports whether Ghostty reflows s in a way that pinax does not follow:
+// it counts a spacer as text once the wide character after it is gone, and it
+// moves a cursor on a wide character to a new spacer before it. Without a
+// reflow, it cuts the scrollback, while pinax keeps the text.
+func quirk(s *screen.Screen, cols int) bool {
+	old, rows := s.Size()
+	if c := s.Cursor(); s.Row(c.Y)[c.X].Wide() == screen.WideHead {
+		return true
+	}
+	if cols != old && !s.Mode(7) && (s.History() > 0 || s.Alternate()) {
+		return true
+	}
+	if cols > old && !s.Mode(7) {
+		for y := range rows {
+			if s.Wrapped(y) { // see noReflow
+				return true
+			}
+		}
+	}
+	spacer := false
+	row := func(cells []screen.Cell) bool {
+		bad := spacer && (len(cells) == 0 || cells[0].Wide() != screen.WideHead)
+		spacer = len(cells) == old && cells[old-1].Wide() == screen.WideSpacer
+		return bad
+	}
+	for y := range s.History() {
+		if cells, _ := s.HistoryRow(y); row(cells) {
+			return true
+		}
+	}
+	for y := range rows {
+		if row(s.Row(y)) {
+			return true
+		}
+	}
+	return false
+}
+
+// dump also reports whether Ghostty can be expected to do the same.
+func dump(cols, rows int, in []byte) (state string, same bool) {
+	same = true
 	var replies []byte
-	s := screen.New(screen.Options{Cols: cols, Rows: rows, Effect: func(e *screen.Effect) {
+	s := play(cols, rows, in, func(e *screen.Effect) {
 		if e.Kind == screen.Reply {
 			replies = append(replies, e.Data...)
 		}
-	}})
-	s.Write(in)
+	}, func(s *screen.Screen, n, to int) {
+		same = same && !quirk(s, to)
+		// Nor does pinax follow what Ghostty does with a saved cursor that is
+		// on such a character or behind the text.
+		if same && saves.Match(in[:n]) {
+			s = play(cols, rows, append(in[:n:n], "\x1b8"...), nil, nil)
+			c := s.Cursor()
+			row := s.Row(c.Y)[c.X:]
+			same = row[0].Wide() != screen.WideHead && slices.ContainsFunc(row, func(c screen.Cell) bool { return !c.Empty() })
+		}
+	})
+	cols, rows = s.Size()
 	var b strings.Builder
 	c := s.Cursor()
 	flag := map[bool]int{true: 1}
@@ -119,16 +200,16 @@ func Dump(cols, rows int, in []byte) string {
 			b.WriteString(" -")
 		}
 	}
-	for y := range rows {
-		if s.Wrapped(y) {
-			fmt.Fprintf(&b, "%d wraps\n", y)
+	line := func(mark string, y int, cells []screen.Cell, wrapped bool) {
+		if wrapped {
+			fmt.Fprintf(&b, "%s%d wraps\n", mark, y)
 		}
-		for x, c := range s.Row(y) {
+		for x, c := range cells {
 			st := s.Style(c)
 			if c.Empty() && c.Wide() == screen.Narrow && st == (screen.Style{}) {
 				continue
 			}
-			fmt.Fprintf(&b, "%d,%d ", y, x)
+			fmt.Fprintf(&b, "%s%d,%d ", mark, y, x)
 			for i, r := range []rune(string(s.AppendText(nil, c))) {
 				if i > 0 {
 					b.WriteByte('+')
@@ -148,5 +229,13 @@ func Dump(cols, rows int, in []byte) string {
 			b.WriteString(" " + s.Link(st) + "\n")
 		}
 	}
-	return b.String()
+	for y := range rows {
+		line("", y, s.Row(y), s.Wrapped(y))
+	}
+	fmt.Fprintf(&b, "history %d\n", s.History())
+	for y := range s.History() {
+		cells, wrapped := s.HistoryRow(y)
+		line("h", y, cells, wrapped)
+	}
+	return b.String(), same
 }

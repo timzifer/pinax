@@ -194,8 +194,8 @@ func (v *vt) CSI(q *parse.Sequence) {
 		s.moveTo(y, x+n)
 	case 'b':
 		if last != 0 {
-			// More than a full screen of one character changes nothing.
-			for range min(n, s.cols*s.rows*2) {
+			// The bound keeps a few bytes from causing much work.
+			for range min(n, max(s.cols*s.rows*2, 4096)) {
 				s.print(last)
 			}
 			s.last = 0
