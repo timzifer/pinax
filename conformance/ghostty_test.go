@@ -112,6 +112,11 @@ func token(r *rand.Rand, resize bool) string {
 	return "\x1b[" + mark + arg + f
 }
 
+// withoutReplies drops the replies, in which terminals identify themselves.
+func withoutReplies(d string) string { return repliesLine.ReplaceAllString(d, "") }
+
+var repliesLine = regexp.MustCompile(`(?m)^ *(pinax|ghostty)? *replies .*\n`)
+
 func diff(a, b string) string {
 	a, b = spacers(a, b), spacers(b, a)
 	in := func(s string) map[string]bool {
@@ -188,6 +193,26 @@ var (
 	wraps    = regexp.MustCompile(`(?m)^h?\d+ wraps\n`)
 )
 
+// against returns where pinax and Ghostty differ after in, which may hold
+// changes of the size. If same is false they cannot be compared.
+func against(o *Oracle, cols, rows int, in []byte) (d string, same bool, err error) {
+	got, same := dump(cols, rows, in)
+	if !same {
+		return "", false, nil
+	}
+	want, err := o.Dump(cols, rows, in)
+	if err != nil {
+		return "", true, err
+	}
+	if strings.HasPrefix(want, "unsure\n") { // see driver.c
+		return "", false, nil
+	}
+	if text := sizeMark.ReplaceAll(in, nil); len(text) < len(in) && noReflow.Match(text) {
+		got, want = wraps.ReplaceAllString(got, ""), wraps.ReplaceAllString(want, "")
+	}
+	return diff(got, want), true, nil
+}
+
 func compare(t *testing.T, resize bool) {
 	d := 10 * time.Second
 	if v := os.Getenv("PINAX_FUZZTIME"); v != "" {
@@ -222,25 +247,14 @@ func compare(t *testing.T, resize bool) {
 				}
 				check := func(toks []string) string {
 					in := []byte(strings.Join(toks, ""))
-					got, same := dump(cols, rows, in)
-					if !same {
-						skipped.Add(1)
-						return ""
-					}
-					want, err := o.Dump(cols, rows, in)
+					d, same, err := against(o, cols, rows, in)
 					if err != nil {
 						t.Error("oracle died on ", strconv.Quote(string(in)), err)
-						return ""
 					}
-					// See unsure in driver.c.
-					if strings.HasPrefix(want, "unsure\n") {
+					if !same {
 						skipped.Add(1)
-						return ""
 					}
-					if resize && noReflow.Match(in) {
-						got, want = wraps.ReplaceAllString(got, ""), wraps.ReplaceAllString(want, "")
-					}
-					return diff(got, want)
+					return d
 				}
 				if check(toks) == "" {
 					if t.Failed() {
