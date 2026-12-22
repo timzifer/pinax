@@ -1,9 +1,12 @@
 // Command pinax draws terminal output from standard input as a PNG picture.
+// The input may also be a recording, of which it draws one moment.
 //
-//	some-program | pinax -o out.png -cols 80 -rows 24
+//	some-program | pinax -crlf -o out.png -cols 80 -rows 24
+//	pinax -at 12.5s -o out.png < session.pinax
 package main
 
 import (
+	"bytes"
 	"flag"
 	"fmt"
 	"image"
@@ -13,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/timzifer/pinax/fonts"
+	"github.com/timzifer/pinax/record"
 	"github.com/timzifer/pinax/render"
 	"github.com/timzifer/pinax/screen"
 	"github.com/timzifer/pinax/text"
@@ -34,6 +38,7 @@ func run() error {
 	font := flag.String("font", "", "font file to use instead of the built-in one")
 	fallback := flag.String("fallback", "", "font files for missing characters, separated by commas")
 	crlf := flag.Bool("crlf", false, "read a line feed as a new line, for output that did not go to a terminal")
+	at := flag.Duration("at", 1<<62, "time to draw of a recording; the default is its end")
 	flag.Parse()
 
 	family := fonts.Default()
@@ -57,11 +62,23 @@ func run() error {
 	}
 	r := render.New(render.Options{Fonts: family, Size: *size, Padding: *pad})
 	w, h := r.Cell()
-	s := screen.New(screen.Options{Cols: *cols, Rows: *rows, CellWidth: w, CellHeight: h})
-	if *crlf {
-		s.Write([]byte("\x1b[20h"))
+	var s *screen.Screen
+	if bytes.HasPrefix(in, []byte(record.Magic)) {
+		p, err := record.Open(bytes.NewReader(in), int64(len(in)), record.PlayOptions{})
+		if err != nil {
+			return err
+		}
+		if err := p.Seek(*at); err != nil {
+			return err
+		}
+		s = p.Screen()
+	} else {
+		s = screen.New(screen.Options{Cols: *cols, Rows: *rows, CellWidth: w, CellHeight: h})
+		if *crlf {
+			s.Write([]byte("\x1b[20h"))
+		}
+		s.Write(in)
 	}
-	s.Write(in)
 	img := image.NewRGBA(r.Bounds(s.Size()))
 	r.Draw(img, s, render.View{})
 	f, err := os.Create(*out)

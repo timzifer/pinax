@@ -214,15 +214,23 @@ func FuzzScreen(f *testing.F) {
 		check(t, a)
 		b.Write(in[:half])
 		b.Write(in[half:])
-		if a.Text() != b.Text() || a.Cursor() != b.Cursor() {
+		if !bytes.Equal(a.AppendSnapshot(nil), b.AppendSnapshot(nil)) {
 			t.Fatal("chunking changed the result")
 		}
+		b = restore(t, a, opt)
 		a.Resize(int(rows%30)+1, int(cols%12)+1)
 		check(t, a)
 		checkHistory(t, a)
 		a.Write(in)
 		check(t, a)
 		checkHistory(t, a)
+		b.Resize(int(rows%30)+1, int(cols%12)+1)
+		b.Write(in[:half])
+		b = restore(t, b, opt) // perhaps within a sequence
+		b.Write(in[half:])
+		if !bytes.Equal(a.AppendSnapshot(nil), b.AppendSnapshot(nil)) || a.Digest() != b.Digest() {
+			t.Fatal("a restored screen goes on in another way")
+		}
 		selectAll(t, a, int(cols), int(rows))
 		a.Resize(int(cols%20)+1, int(rows%10)+1)
 		check(t, a)
@@ -270,6 +278,18 @@ func TestClusters(t *testing.T) {
 	s := write(4, 2, "\x1b[?2027habc\u2764\ufe0f")
 	if got := string(s.AppendText(nil, s.Row(1)[0])); got != "\u2764\ufe0f" || s.Row(0)[3].Wide() != WideSpacer || !s.Wrapped(0) {
 		t.Errorf("%q in row 1, %v at the end of row 0", got, s.Row(0)[3].Wide())
+	}
+}
+
+// Deleting must not colour the cell before a wrapped wide character that is gone.
+func TestLostSpacer(t *testing.T) {
+	s := write(4, 3, "abc世\r\x1b[44mx\x1b[A\r\x1b[P")
+	if st := s.Style(s.Row(0)[2]); st != (Style{}) || s.Row(0)[2].Wide() != Narrow {
+		t.Errorf("%+v", st)
+	}
+	s = write(4, 3, "abc世\x1b[44m\x1b[A\r\x1b[P")
+	if st := s.Style(s.Row(0)[2]); st.Bg != Palette(4) {
+		t.Errorf("with the character: %+v", st)
 	}
 }
 

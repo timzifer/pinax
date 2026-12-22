@@ -131,9 +131,17 @@ func (s *Screen) text(run []byte) {
 func (s *Screen) unwrap(y int) {
 	r := &s.g.rows[y]
 	r.wrapped = false
-	if r.cells[s.cols-1].Wide() == WideSpacer {
-		s.fill(r, s.cols-1, s.cols, s.blank())
+	last := &r.cells[s.cols-1]
+	if last.Wide() != WideSpacer {
+		return
 	}
+	if y+1 < s.rows && s.g.rows[y+1].cells[0].Wide() == WideHead {
+		s.fill(r, s.cols-1, s.cols, s.blank())
+		return
+	}
+	// The wide character is gone, so this has been an ordinary cell for long.
+	*last = makeCell(0, Narrow, last.style())
+	r.damage(s.cols-1, s.cols)
 }
 
 // unspace clears the spacer at the end of row y-1 if the wide character that

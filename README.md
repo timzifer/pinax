@@ -5,7 +5,7 @@ PNG, GIF and PDF. No cgo, every GOOS/GOARCH including WebAssembly, no allocation
 work and memory budgeted.
 
 > **Status: in development.** The terminal model and the renderer work: parser, screen, scrollback, reflow, grapheme
-> clusters, selection, search, and drawing to pixels and PNG. Recording, input encoding and export are to come. See [docs/concept.md](docs/concept.md) for the plan and
+> clusters, selection, search, drawing to pixels and PNG, and exact recording. Input encoding, GIF and PDF are to come. See [docs/concept.md](docs/concept.md) for the plan and
 > [docs/deviations.md](docs/deviations.md) for differences from xterm and Ghostty.
 
 ![Text styles, box drawing, emoji and colours drawn by pinax](docs/screenshot.png)
@@ -21,6 +21,22 @@ r := render.New(render.Options{Fonts: fonts.Default()})
 img := image.NewRGBA(r.Bounds(s.Size()))
 r.Draw(img, s, render.View{}) // later calls draw only what has changed
 ```
+
+## Recording
+
+```go
+r, err := record.New(file, screen.Options{Cols: 80, Rows: 24}, record.Options{Clock: clock})
+r.Write(output)          // instead of screen.Write
+digest, err := r.Digest() // a name for exactly this screen
+
+p, err := record.Open(file, size, record.PlayOptions{})
+p.Seek(90 * time.Second)
+p.Screen()               // as it was then, to the last bit
+```
+
+A recording plays back to the same bytes on arm64, amd64, 386 and WebAssembly, and checks its own digests while it does.
+A snapshot holds the whole terminal, even in the middle of a sequence, so a session can move to another process. The
+formats are described in [docs/formats.md](docs/formats.md).
 
 ## Speed
 
