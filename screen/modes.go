@@ -41,6 +41,7 @@ const (
 	modeAlt1049
 	modePaste
 	modeSync
+	modeClusters
 	modeInBandSize
 	numModes
 )
@@ -50,7 +51,7 @@ var modeList = [numModes]int{
 	-2, -4, -12, -20,
 	1, 3, 4, 5, 6, 7, 8, 9, 12, 25, 40, 45, 47, 66, 67, 69,
 	1000, 1002, 1003, 1004, 1005, 1006, 1007, 1015, 1016, 1045, 1047, 1048, 1049,
-	2004, 2026, 2048,
+	2004, 2026, 2027, 2048,
 }
 
 const defaultModes = 1<<modeSendReceive | 1<<modeWrap | 1<<modeCursorVisible | 1<<modeRepeatKeys | 1<<modeAltScroll

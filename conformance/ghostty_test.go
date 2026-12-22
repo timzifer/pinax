@@ -21,13 +21,24 @@ var csi = []string{
 	"Z", "a", "b", "d", "e", "g", "m", "m", "m", "m", "r", "s", "n", "?n", "\"q", "!p", "?W",
 }
 
+// handVariant finds the emoji in parts that take a skin tone. Without mode 2027,
+// Ghostty drops a variation selector after them, unlike after other emoji.
+var handVariant = regexp.MustCompile(`^h?\d+,\d+ (1F44D|1F467|1F469)\b`)
+
 var fixed = []string{
 	"\r", "\n", "\r\n", "\b", "\t", "\v", "\x1b7", "\x1b8", "\x1bD", "\x1bE", "\x1bH", "\x1bM", "\x1b(0", "\x1b(B",
 	"\x1b)0", "\x0e", "\x0f", "\x1bN", "\x1bO", "\x1bV", "\x1bW", "\x1b#8", "\x1b=", "\x1b>", "\x1bc",
 	"\x1b]8;;http://a\x1b\\", "\x1b]8;;http://b\a", "\x1b]8;;\x1b\\", "\x1b[u", "\x1b[s",
 }
 
-var modes = []string{"4", "20", "?1", "?5", "?6", "?7", "?45", "?47", "?69", "?1045", "?1047", "?1048", "?1049", "?2004", "?1000", "?1006"}
+var modes = []string{"4", "20", "?1", "?5", "?6", "?7", "?45", "?47", "?69", "?1045", "?1047", "?1048", "?1049", "?2004", "?1000", "?1006", "?2027", "?2027"}
+
+// parts are what clusters are made of, one of each kind and a few whole ones.
+var parts = []string{
+	"世", "界", "é", "e\u0301", "😀", "\u0301", "─", "\u200d", "ａ",
+	"\ufe0f", "\ufe0e", "\u2764", "\u2764\ufe0f", "👍", "\U0001F3FB", "👍\U0001F3FD", "👩\u200d👩\u200d👧", "🇩", "🇩🇪",
+	"\u0915", "\u094d", "\u0915\u094d\u0937", "\u0903", "\u0600", "\u1100", "\u1161", "\u11a8", "각", "\u200c", "\u20e3",
+}
 
 // token returns one random piece of terminal output.
 func token(r *rand.Rand, resize bool) string {
@@ -43,7 +54,7 @@ func token(r *rand.Rand, resize bool) string {
 		}
 		return string(b)
 	case n < 8:
-		return []string{"世", "界", "é", "e\u0301", "😀", "\u0301", "─", "\u200d", "ａ"}[r.IntN(9)]
+		return parts[r.IntN(len(parts))]
 	case n < 11:
 		f := fixed[r.IntN(len(fixed))]
 		if resize && f == "\x1bH" {
@@ -145,6 +156,9 @@ func spacers(d, other string) string {
 		}
 		if l[0] == 'h' && strings.Contains(l, "  w0 - - - u0  http") {
 			continue // a link without text, from a wide character in a single column
+		}
+		if handVariant.MatchString(l) {
+			l = strings.NewReplacer("+FE0E", "", "+FE0F", "").Replace(l)
 		}
 		l = strings.Replace(l, "  w3 ", "  w0 ", 1)
 		if !strings.HasSuffix(l, "  w0 - - - u0  \n") { // an empty default cell is not listed

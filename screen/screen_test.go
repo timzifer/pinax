@@ -176,6 +176,7 @@ func FuzzScreen(f *testing.F) {
 		"hello\r\n世界\x1b[2;4r\x1b[3S\x1b[31mx\x1b[J", "\x1b[?69h\x1b[2;5s世世世\x1b[2L\x1b[P\x1b[@",
 		"\x1b[?1049he\u0301\x1b[?1049l\x1b7\x1b8\x1bc", "\x1b[?45h\x1b[?1045h\x1b[99D\x1b[99b\x1b#8",
 		"\x1b]8;id=a;http://x\x1b\\y\x1b]4;1;rgb:1/2/3\a\x1b[4hzz",
+		"\x1b[?2027h👩\u200d👧\u2764\ufe0f\u2764\ufe0e🇩🇪🇩\x1b[6Gx\u2764\ufe0f\u0915\u094d\u0937\u1100\u1161\u11a8",
 	} {
 		f.Add([]byte(in), uint8(8), uint8(4))
 	}
@@ -209,6 +210,7 @@ func BenchmarkWrite(b *testing.B) {
 		{"sgr", "\x1b[38;2;10;20;30mab\x1b[1;4mcd\x1b[0m "},
 		{"cursor", "\x1b[12;40Hx\x1b[K\x1b[3A"},
 		{"wide", "世界こんにちは "},
+		{"clusters", "\x1b[?2027h👩\u200d👧 世界こんにちは \u2764\ufe0f "},
 	} {
 		b.Run(bc.name, func(b *testing.B) {
 			in := bytes.Repeat([]byte(bc.unit), 64<<10/len(bc.unit))
@@ -220,5 +222,39 @@ func BenchmarkWrite(b *testing.B) {
 				s.Write(in)
 			}
 		})
+	}
+}
+
+func TestClusters(t *testing.T) {
+	for _, c := range []struct {
+		in    string
+		on, x int // column of the cursor after it with and without mode 2027
+	}{
+		{"👩\u200d👩\u200d👧", 2, 6}, {"🇩🇪", 2, 4}, {"🇩🇪🇫", 4, 6}, {"👍\U0001F3FD", 2, 4}, {"a\U0001F3FD", 3, 3},
+		{"\u2764\ufe0f", 2, 1}, {"⌚\ufe0e", 1, 2}, {"a\ufe0f", 1, 1}, {"\u0915\u094d\u0937", 2, 2}, {"e\u0301x", 2, 2},
+	} {
+		if x := write(20, 2, "\x1b[?2027h"+c.in).Cursor().X; x != c.on {
+			t.Errorf("%q: column %d, want %d", c.in, x, c.on)
+		}
+		if x := write(20, 2, c.in).Cursor().X; x != c.x {
+			t.Errorf("%q without the mode: column %d, want %d", c.in, x, c.x)
+		}
+	}
+	// A cluster that gets too wide for its place moves to the next row whole.
+	s := write(4, 2, "\x1b[?2027habc\u2764\ufe0f")
+	if got := string(s.AppendText(nil, s.Row(1)[0])); got != "\u2764\ufe0f" || s.Row(0)[3].Wide() != WideSpacer || !s.Wrapped(0) {
+		t.Errorf("%q in row 1, %v at the end of row 0", got, s.Row(0)[3].Wide())
+	}
+}
+
+// Once the tables are filled, output must not allocate.
+func TestNoAllocs(t *testing.T) {
+	in := []byte(strings.Repeat("\x1b[31mtext\x1b[0m 世界 e\u0301 \x1b[?2027h👩\u200d👧\u2764\ufe0f\x1b[?2027l\r\n", 100))
+	s := New(Options{Cols: 40, Rows: 10, Budgets: Budgets{Scrollback: 64 << 10}})
+	for range 20 {
+		s.Write(in)
+	}
+	if n := testing.AllocsPerRun(20, func() { s.Write(in) }); n > 0 {
+		t.Errorf("%v allocations", n)
 	}
 }
