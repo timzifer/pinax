@@ -89,32 +89,24 @@ func checkPaints(colr []byte) bool {
 	if at(colr, 0, 2) == 0 {
 		return true
 	}
-	known := map[uint64]int{}
-	var count func(paint uint64, depth int) int
-	count = func(paint uint64, depth int) int {
-		if n, ok := known[paint]; ok {
-			return n
+	total := 0
+	var walk func(paint uint64, depth int) bool
+	walk = func(paint uint64, depth int) bool {
+		if total++; total > maxStored || depth > maxNested {
+			return false
 		}
-		if depth > maxNested {
-			return maxStored + 1
-		}
-		n := 1
-		child := func(field uint64) {
-			if off := at(colr, paint+field, 3); off != 0 && n <= maxStored {
-				n += count(paint+off, depth+1)
-			}
+		child := func(field uint64) bool {
+			off := at(colr, paint+field, 3)
+			return off == 0 || walk(paint+off, depth+1)
 		}
 		switch format := at(colr, paint, 1); {
 		case format == 32:
-			child(1)
-			child(5)
+			return child(1) && child(5)
 		case format == 10 || format >= 12 && format < 32:
-			child(1)
+			return child(1)
 		}
-		known[paint] = n
-		return n
+		return true
 	}
-	total := 0
 	// The lists of base glyphs and of layers: the offset of each, the size of
 	// its records and where the offset is in them.
 	for _, l := range [][3]uint64{{14, 6, 2}, {18, 4, 0}} {
@@ -127,7 +119,7 @@ func checkPaints(colr []byte) bool {
 			return false
 		}
 		for i := range n {
-			if total += count(list+at(colr, list+4+i*l[1]+l[2], 4), 0); total > maxStored {
+			if !walk(list+at(colr, list+4+i*l[1]+l[2], 4), 0) {
 				return false
 			}
 		}
