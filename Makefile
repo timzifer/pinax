@@ -2,7 +2,7 @@
 FUZZTIME ?= 10s
 GHOSTTY_IMAGE := pinax-oracle-ghostty:1.4.0
 
-.PHONY: check test wasm fuzz bench oracle conformance generate
+.PHONY: check test wasm fuzz bench oracle corpus conformance generate
 
 check: test wasm conformance ## all that must pass before a merge
 
@@ -25,6 +25,11 @@ bench:
 
 oracle: ## build the containers the comparisons run in
 	docker build -t $(GHOSTTY_IMAGE) conformance/ghostty
+
+corpus: ## record the programs of the corpus again
+	docker build -t pinax-corpus conformance/corpus
+	docker run --rm --hostname sample -v "$(CURDIR)/conformance/corpus/testdata:/out" pinax-corpus
+	cd conformance && go test . -run TestCorpus -update
 
 conformance: oracle
 	cd conformance && go vet ./... && PINAX_FUZZTIME=$(FUZZTIME) go test -count=1 ./...

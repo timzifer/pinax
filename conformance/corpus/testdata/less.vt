@@ -1,0 +1,141 @@
+[?1049h[22;0;0t[24;1H[?1h=      [1m1[0m A sample for the recordings.
+      [1m2[0m         Tabs    and     columns
+      [1m3[0m Wide: 世界 こんにちは 안녕하세요
+      [1m4[0m Combining: é ä ñ
+      [1m5[0m Emoji: 😀 🚀
+      [1m6[0m Boxes: ┌──┬──┐ │ab│cd│ └──┴──┘
+      [1m7[0m A long line that has to wrap because it is much longer than the terminal       [1m7[0m  is wide, which is eighty columns here.
+      [1m8[0m line 1: the quick brown fox
+      [1m9[0m line 2: the quick brown fox
+     [1m10[0m line 3: the quick brown fox
+     [1m11[0m line 4: the quick brown fox
+     [1m12[0m line 5: the quick brown fox
+     [1m13[0m line 6: the quick brown fox
+     [1m14[0m line 7: the quick brown fox
+     [1m15[0m line 8: the quick brown fox
+     [1m16[0m line 9: the quick brown fox
+     [1m17[0m line 10: the quick brown fox
+     [1m18[0m line 11: the quick brown fox
+     [1m19[0m line 12: the quick brown fox
+     [1m20[0m line 13: the quick brown fox
+     [1m21[0m line 14: the quick brown fox
+     [1m22[0m line 15: the quick brown fox
+[7msample.txt[27m[K[K     [1m23[0m line 16: the quick brown fox
+     [1m24[0m line 17: the quick brown fox
+     [1m25[0m line 18: the quick brown fox
+     [1m26[0m line 19: the quick brown fox
+     [1m27[0m line 20: the quick brown fox
+     [1m28[0m line 21: the quick brown fox
+     [1m29[0m line 22: the quick brown fox
+     [1m30[0m line 23: the quick brown fox
+     [1m31[0m line 24: the quick brown fox
+     [1m32[0m line 25: the quick brown fox
+     [1m33[0m line 26: the quick brown fox
+     [1m34[0m line 27: the quick brown fox
+     [1m35[0m line 28: the quick brown fox
+     [1m36[0m line 29: the quick brown fox
+     [1m37[0m line 30: the quick brown fox
+     [1m38[0m line 31: the quick brown fox
+     [1m39[0m line 32: the quick brown fox
+     [1m40[0m line 33: the quick brown fox
+     [1m41[0m line 34: the quick brown fox
+     [1m42[0m line 35: the quick brown fox
+     [1m43[0m line 36: the quick brown fox
+     [1m44[0m line 37: the quick brown fox
+     [1m45[0m line 38: the quick brown fox
+:[K[K     [1m46[0m line 39: the quick brown fox
+:[K[K[HM     [1m23[0m line 16: the quick brown fox
+[24;1H[K:[K[K/[Kff[Koo[Kxx[K[1;1H[K     [1m23[0m line 16: the quick brown fox
+[2;1H[K     [1m24[0m line 17: the quick brown fox
+[3;1H[K     [1m25[0m line 18: the quick brown fox
+[4;1H[K     [1m26[0m line 19: the quick brown fox
+[5;1H[K     [1m27[0m line 20: the quick brown fox
+[6;1H[K     [1m28[0m line 21: the quick brown fox
+[7;1H[K     [1m29[0m line 22: the quick brown fox
+[8;1H[K     [1m30[0m line 23: the quick brown fox
+[9;1H[K     [1m31[0m line 24: the quick brown fox
+[10;1H[K     [1m32[0m line 25: the quick brown fox
+[11;1H[K     [1m33[0m line 26: the quick brown fox
+[12;1H[K     [1m34[0m line 27: the quick brown fox
+[13;1H[K     [1m35[0m line 28: the quick brown fox
+[14;1H[K     [1m36[0m line 29: the quick brown fox
+[15;1H[K     [1m37[0m line 30: the quick brown fox
+[16;1H[K     [1m38[0m line 31: the quick brown fox
+[17;1H[K     [1m39[0m line 32: the quick brown fox
+[18;1H[K     [1m40[0m line 33: the quick brown fox
+[19;1H[K     [1m41[0m line 34: the quick brown fox
+[20;1H[K     [1m42[0m line 35: the quick brown fox
+[21;1H[K     [1m43[0m line 36: the quick brown fox
+[22;1H[K     [1m44[0m line 37: the quick brown fox
+[23;1H[K     [1m45[0m line 38: the quick brown fox
+[24;1H[1;1H[K     [1m23[0m line 16: the quick brown [7mfox[27m
+[2;1H[K     [1m24[0m line 17: the quick brown [7mfox[27m
+[3;1H[K     [1m25[0m line 18: the quick brown [7mfox[27m
+[4;1H[K     [1m26[0m line 19: the quick brown [7mfox[27m
+[5;1H[K     [1m27[0m line 20: the quick brown [7mfox[27m
+[6;1H[K     [1m28[0m line 21: the quick brown [7mfox[27m
+[7;1H[K     [1m29[0m line 22: the quick brown [7mfox[27m
+[8;1H[K     [1m30[0m line 23: the quick brown [7mfox[27m
+[9;1H[K     [1m31[0m line 24: the quick brown [7mfox[27m
+[10;1H[K     [1m32[0m line 25: the quick brown [7mfox[27m
+[11;1H[K     [1m33[0m line 26: the quick brown [7mfox[27m
+[12;1H[K     [1m34[0m line 27: the quick brown [7mfox[27m
+[13;1H[K     [1m35[0m line 28: the quick brown [7mfox[27m
+[14;1H[K     [1m36[0m line 29: the quick brown [7mfox[27m
+[15;1H[K     [1m37[0m line 30: the quick brown [7mfox[27m
+[16;1H[K     [1m38[0m line 31: the quick brown [7mfox[27m
+[17;1H[K     [1m39[0m line 32: the quick brown [7mfox[27m
+[18;1H[K     [1m40[0m line 33: the quick brown [7mfox[27m
+[19;1H[K     [1m41[0m line 34: the quick brown [7mfox[27m
+[20;1H[K     [1m42[0m line 35: the quick brown [7mfox[27m
+[21;1H[K     [1m43[0m line 36: the quick brown [7mfox[27m
+[22;1H[K     [1m44[0m line 37: the quick brown [7mfox[27m
+[23;1H[K     [1m45[0m line 38: the quick brown [7mfox[27m
+[24;1H[K:[K[K/[K     [1m46[0m line 39: the quick brown [7mfox[27m
+:[K[K...skipping...
+     [1m44[0m line 37: the quick brown [7mfox[27m
+     [1m45[0m line 38: the quick brown [7mfox[27m
+     [1m46[0m line 39: the quick brown [7mfox[27m
+     [1m47[0m line 40: the quick brown [7mfox[27m
+     [1m48[0m line 41: the quick brown [7mfox[27m
+     [1m49[0m line 42: the quick brown [7mfox[27m
+     [1m50[0m line 43: the quick brown [7mfox[27m
+     [1m51[0m line 44: the quick brown [7mfox[27m
+     [1m52[0m line 45: the quick brown [7mfox[27m
+     [1m53[0m line 46: the quick brown [7mfox[27m
+     [1m54[0m line 47: the quick brown [7mfox[27m
+     [1m55[0m line 48: the quick brown [7mfox[27m
+     [1m56[0m line 49: the quick brown [7mfox[27m
+     [1m57[0m line 50: the quick brown [7mfox[27m
+     [1m58[0m line 51: the quick brown [7mfox[27m
+     [1m59[0m line 52: the quick brown [7mfox[27m
+     [1m60[0m line 53: the quick brown [7mfox[27m
+     [1m61[0m line 54: the quick brown [7mfox[27m
+     [1m62[0m line 55: the quick brown [7mfox[27m
+     [1m63[0m line 56: the quick brown [7mfox[27m
+     [1m64[0m line 57: the quick brown [7mfox[27m
+     [1m65[0m line 58: the quick brown [7mfox[27m
+     [1m66[0m line 59: the quick brown [7mfox[27m
+[7m(END)[27m[K[K[H[2J[HM     [1m22[0m line 15: the quick brown [7mfox[27m
+[HM     [1m21[0m line 14: the quick brown [7mfox[27m
+[HM     [1m20[0m line 13: the quick brown [7mfox[27m
+[HM     [1m19[0m line 12: the quick brown [7mfox[27m
+[HM     [1m18[0m line 11: the quick brown [7mfox[27m
+[HM     [1m17[0m line 10: the quick brown [7mfox[27m
+[HM     [1m16[0m line 9: the quick brown [7mfox[27m
+[HM     [1m15[0m line 8: the quick brown [7mfox[27m
+[HM     [1m14[0m line 7: the quick brown [7mfox[27m
+[HM     [1m13[0m line 6: the quick brown [7mfox[27m
+[HM     [1m12[0m line 5: the quick brown [7mfox[27m
+[HM     [1m11[0m line 4: the quick brown [7mfox[27m
+[HM     [1m10[0m line 3: the quick brown [7mfox[27m
+[HM      [1m9[0m line 2: the quick brown [7mfox[27m
+[HM      [1m8[0m line 1: the quick brown [7mfox[27m
+[HM      [1m7[0m  is wide, which is eighty columns here.
+[HM      [1m7[0m A long line that has to wrap because it is much longer than the terminal[HM      [1m6[0m Boxes: ┌──┬──┐ │ab│cd│ └──┴──┘
+[HM      [1m5[0m Emoji: 😀 🚀
+[HM      [1m4[0m Combining: é ä ñ
+[HM      [1m3[0m Wide: 世界 こんにちは 안녕하세요
+[HM      [1m2[0m         Tabs    and     columns
+[HM      [1m1[0m A sample for the recordings.
+[24;1H[K:[K

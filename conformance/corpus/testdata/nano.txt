@@ -1,0 +1,24 @@
+  GNU nano 8.4                       sample.txt *
+        Tabs    and     columns
+Wide: 世界 こんにちは 안녕하세요
+Combining: é ä ñ
+Emoji: 😀 🚀
+Boxes: ┌──┬──┐ │ab│cd│ └──┴──┘
+A long line that has to wrap because it is much longer than the terminal is wid>
+line 1: the quick brown fox
+line 2: the quick brown fox
+line 3: the quick brown fox
+line 4: the quick brown fox
+line 5: the quick brown fox
+line 6: the quick brown fox
+line 7: the quick brown fox
+line 8: the quick brown fox
+line 9: the quick brown fox
+line 10: the quick brown fox
+line 11: the quick brown fox
+line 12: the quick brown fox
+line 13: the quick brown fox
+line 14: the quick brown fox
+
+^G Help      ^O Write Out ^F Where Is  ^K Cut       ^T Execute   ^C Location
+^X Exit      ^R Read File ^\ Replace   ^U Paste     ^J Justify   ^/ Go To Line

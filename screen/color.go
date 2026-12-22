@@ -32,7 +32,7 @@ func (s *Screen) colorCommand(n int, arg []byte, bell bool) {
 		if string(spec) == "?" {
 			r, g, b, ok := s.colors.val[i].RGB()
 			if !ok {
-				return // the host knows its colours; see issue tracker
+				return // only the host knows its colours
 			}
 			name := strconv.Itoa(i - Foreground + 10)
 			if i < 256 {

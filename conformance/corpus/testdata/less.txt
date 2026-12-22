@@ -1,0 +1,24 @@
+      1 A sample for the recordings.
+      2         Tabs    and     columns
+      3 Wide: 世界 こんにちは 안녕하세요
+      4 Combining: é ä ñ
+      5 Emoji: 😀 🚀
+      6 Boxes: ┌──┬──┐ │ab│cd│ └──┴──┘
+      7 A long line that has to wrap because it is much longer than the terminal
+      7  is wide, which is eighty columns here.
+      8 line 1: the quick brown fox
+      9 line 2: the quick brown fox
+     10 line 3: the quick brown fox
+     11 line 4: the quick brown fox
+     12 line 5: the quick brown fox
+     13 line 6: the quick brown fox
+     14 line 7: the quick brown fox
+     15 line 8: the quick brown fox
+     16 line 9: the quick brown fox
+     17 line 10: the quick brown fox
+     18 line 11: the quick brown fox
+     19 line 12: the quick brown fox
+     20 line 13: the quick brown fox
+     21 line 14: the quick brown fox
+     22 line 15: the quick brown fox
+:

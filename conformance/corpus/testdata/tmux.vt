@@ -1,0 +1,146 @@
+[?1049h[22;0;0t[?1h=[H[2J[?12l[?25h[?1000l[?1002l[?1003l[?1006l[?1005l[?2004h(B[m[?12l[?25h[?1006l[?1000l[?1002l[?1003l[1;1H[1;24r[c[>c[>q]10;?\]11;?\[1;1H[?25l[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K[30m[42m
+[0] 0:tmux*                                             "sample" 19:36 22-Dec-26(B[m[?12l[?25h[1;1H[?7727h(B[m[?12l[?25h[?1006l[?1000l[?1002l[?1003l[1;1H[1;24r[?7727h(B[m[?12l[?25h[?1006l[?1000l[?1002l[?1003l[1;1H[1;24r[1;1H[?25l[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K[30m[42m
+[0] 0:tmux*                                             "sample" 19:36 22-Dec-26(B[m[?12l[?25h[1;1H(B[m[?12l[?25h[?1006l[?1000l[?1002l[?1003l[1;1H[1;24r[1;1H[?25l[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K[30m[42m
+[0] 0:tmux*                                             "sample" 19:36 22-Dec-26(B[m[?12l[?25h[1;1H# [?25l[30m[42m[24;1H[0] 0:sh*                                               "sample" 19:36 22-Dec-26(B[m[?12l[?25h[1;3Hls --color /
+[36m[1mbin(B[m   [34m[1mdev(B[m  [34m[1mhome(B[m  [34m[1mmedia(B[m  [34m[1mopt(B[m  [34m[1mproc(B[m       [34m[1mroot(B[m  [36m[1msbin(B[m  [34m[1msys(B[m  [34m[1musr(B[m  [34m[1mwork
+boot(B[m  [34m[1metc(B[m  [36m[1mlib(B[m   [34m[1mmnt(B[m    [34m[1mout(B[m  record.py  [34m[1mrun(B[m   [34m[1msrv(B[m   [30m[42mtmp[39m[49m  [34m[1mvar
+(B[m# [?25l[1;41H│[2;41H│[3;41H│[4;41H│[5;41H│[6;41H│[7;41H│[8;41H│[9;41H│[10;41H│[11;41H│[12;41H│[13;41H[32m│[14;41H│[15;41H│[16;41H│[17;41H│[18;41H│[19;41H│[20;41H│[21;41H│[22;41H│[23;41H│(B[m[34m[1m[Hroot(B[m  [36m[1msbin(B[m  [34m[1msys(B[m  [34m[1musr(B[m  [34m[1mwork(B[m[14X[34m[1m
+boot(B[m  [34m[1metc(B[m  [36m[1mlib(B[m   [34m[1mmnt(B[m    [34m[1mout(B[m  record.py  [3;40H[1K[34m[1mrun(B[m   [34m[1msrv(B[m   [30m[42mtmp[39m[49m  [34m[1mvar(B[m[4;40H[1K# [5;40H[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K[1;42H[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K[30m[42m
+[0] 0:sh*                                               "sample" 19:36 22-Dec-26(B[m[?12l[?25h[1;42Hroot@sample:/work# [?25l[20D│[2;41H│[3;41H│[4;41H│[5;41H│[6;41H│[7;41H│[8;41H│[9;41H│[10;41H│[11;41H│[12;41H│[13;41H[32m│[14;41H│[15;41H│[16;41H│[17;41H│[18;41H│[19;41H│[20;41H│[21;41H│[22;41H│[23;41H│(B[m[30m[42m
+[0] 0:bash*                                             "sample" 19:36 22-Dec-26(B[m[?12l[?25h[1;61Hcat sample.txt[2;42HA sample for the recordings.[3;50HTabs[4Cand[5Ccolumns[4;42HWide: 世界 こんにちは 안녕하세요[5;42HCombining: eé aä nñ[6;42HEmoji: 😀 🚀[7;42HBoxes: ┌──┬──┐ │ab│cd│ └──┴──┘[23;42H[?25l[1dline 38: the quick brown fox[K[2;42Hline 39: the quick brown fox[K[3;42Hline 40: the quick brown fox[K[4;42Hline 41: the quick brown fox[K[5;42Hline 42: the quick brown fox[K[6;42Hline 43: the quick brown fox[K[7;42Hline 44: the quick brown fox[K[8;42Hline 45: the quick brown fox[K[9;42Hline 46: the quick brown fox[K[10;42Hline 47: the quick brown fox[K[11;42Hline 48: the quick brown fox[K[12;42Hline 49: the quick brown fox[K[13;42Hline 50: the quick brown fox[K[14;42Hline 51: the quick brown fox[K[15;42Hline 52: the quick brown fox[K[16;42Hline 53: the quick brown fox[K[17;42Hline 54: the quick brown fox[K[18;42Hline 55: the quick brown fox[K[19;42Hline 56: the quick brown fox[K[20;42Hline 57: the quick brown fox[K[21;42Hline 58: the quick brown fox[K[22;42Hline 59: the quick brown fox[K[23;42Hroot@sample:/work# [K[?12l[?25h[?25l[1;41H│[2;41H│[3;41H│[4;41H│[5;41H│[6;41H│[7;41H│[8;41H│[9;41H│[10;41H│[11;41H│[12;41H[32m├───────────────────────────────────────[13;41H│[14;41H│[15;41H│[16;41H│[17;41H│[18;41H│[19;41H│[20;41H│[21;41H│[22;41H│[23;41H│(B[m[34m[1m[Hroot(B[m  [36m[1msbin(B[m  [34m[1msys(B[m  [34m[1musr(B[m  [34m[1mwork(B[m[14X[34m[1m
+boot(B[m  [34m[1metc(B[m  [36m[1mlib(B[m   [34m[1mmnt(B[m    [34m[1mout(B[m  record.py  [3;40H[1K[34m[1mrun(B[m   [34m[1msrv(B[m   [30m[42mtmp[39m[49m  [34m[1mvar(B[m[4;40H[1K# [5;40H[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K
+[1K[1;42Hline 50: the quick brown fox[K[2;42Hline 51: the quick brown fox[K[3;42Hline 52: the quick brown fox[K[4;42Hline 53: the quick brown fox[K[5;42Hline 54: the quick brown fox[K[6;42Hline 55: the quick brown fox[K[7;42Hline 56: the quick brown fox[K[8;42Hline 57: the quick brown fox[K[9;42Hline 58: the quick brown fox[K[10;42Hline 59: the quick brown fox[K[11;42Hroot@sample:/work# [K[13;42H[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K[30m[42m
+[0] 0:bash*                                             "sample" 19:36 22-Dec-26(B[m[?12l[?25h[13;42H[2Aroot@sample:/work# [K[13;42Hroot@sample:/work# seq 40[14;42H[?25l[A31[K[14;42H32[K[15;42H33[K[16;42H34[K[17;42H35[K[18;42H36[K[19;42H37[K[20;42H38[K[21;42H39[K[22;42H40[K[23;42H[K[?12l[?25hroot@sample:/work# [?25l[1;41H[32m│[2;41H│[3;41H│[4;41H│[5;41H│[6;41H│[7;41H│[8;41H│[9;41H│[10;41H│[11;41H│[12;41H├[39m───────────────────────────────────────[13;41H[32m│[14;41H│[15;41H│[16;41H│[17;41H│[18;41H│[19;41H│[20;41H│[21;41H│[22;41H│[23;41H│(B[m[?12l[?25h[4;3H

@@ -1,0 +1,24 @@
+root  sbin  sys  usr  work              │line 50: the quick brown fox
+boot  etc  lib   mnt    out  record.py  │line 51: the quick brown fox
+run   srv   tmp  var                    │line 52: the quick brown fox
+#                                       │line 53: the quick brown fox
+                                        │line 54: the quick brown fox
+                                        │line 55: the quick brown fox
+                                        │line 56: the quick brown fox
+                                        │line 57: the quick brown fox
+                                        │line 58: the quick brown fox
+                                        │line 59: the quick brown fox
+                                        │root@sample:/work#
+                                        ├───────────────────────────────────────
+                                        │31
+                                        │32
+                                        │33
+                                        │34
+                                        │35
+                                        │36
+                                        │37
+                                        │38
+                                        │39
+                                        │40
+                                        │root@sample:/work#
+[0] 0:bash*                                             "sample" 19:36 22-Dec-26

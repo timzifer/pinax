@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-const version = "17.0.0"
+const version = "18.0.0"
 
 // each calls f for every code point range in a UCD file.
 func each(file string, f func(lo, hi int, fields []string)) {
@@ -77,12 +77,14 @@ func main() {
 			set(lo, hi, 0)
 		}
 	})
-	each("HangulSyllableType.txt", func(lo, hi int, f []string) {
+	each("auxiliary/GraphemeBreakProperty.txt", func(lo, hi int, f []string) {
 		if f[0] == "V" || f[0] == "T" {
 			set(lo, hi, 0)
 		}
 	})
-	set(0xAD, 0xAD, 1) // terminals show a soft hyphen
+	set(0xAD, 0xAD, 1)       // terminals show a soft hyphen
+	set(0x1F1E6, 0x1F1FF, 2) // half a flag is drawn as a wide letter
+	set(0x2E3A, 0x2E3B, 2)   // two-em and three-em dash
 
 	// Two stages: blocks of 256 code points, four to a byte.
 	var index []int

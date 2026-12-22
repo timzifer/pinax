@@ -1,0 +1,24 @@
+  Left     File     Command     Options     Right
+┌<─ /work ────────────────────────.[^]>┐┌<─ /work ────────────────────────.[^]>┐
+│.n     Name      │ Size  │Modify time ││.n     Name      │ Size  │Modify time │
+│/..              │UP--DIR│Dec 22 19:38││/..              │UP--DIR│Dec 22 19:38│
+│ sample.txt      │   2011│Dec 22 19:35││ sample.txt      │   2011│Dec 22 19:35│
+│                 │       │            ││                 │       │            │
+│                 │       │            ││                 │       │            │
+│                 │       │            ││                 │       │            │
+│                 │       │            ││                 │       │            │
+│                 │       │            ││                 │       │            │
+│                 │       │            ││                 │       │            │
+│                 │       │            ││                 │       │            │
+│                 │       │            ││                 │       │            │
+│                 │       │            ││                 │       │            │
+│                 │       │            ││                 │       │            │
+│                 │       │            ││                 │       │            │
+│                 │       │            ││                 │       │            │
+│                 │       │            ││                 │       │            │
+├──────────────────────────────────────┤├──────────────────────────────────────┤
+│UP--DIR                               ││UP--DIR                               │
+└────────────────── 801G / 854G (93%) ─┘└────────────────── 801G / 854G (93%) ─┘
+Hint: Tab changes your current panel.
+#
+ 1Help   2Menu   3View   4Edit   5Copy   6RenMov 7Mkdir  8Delete 9PullDn10Quit

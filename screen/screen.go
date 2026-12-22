@@ -196,8 +196,7 @@ type Screen struct {
 	penID, blankID uint32
 	penOK          bool
 
-	moved bool // the cursor moved, or shifted rows, since ClearDamage
-	buf   []byte
+	buf []byte
 }
 
 // New returns an empty screen.

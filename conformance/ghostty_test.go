@@ -111,6 +111,7 @@ func spacers(d string) string {
 // TestGhostty compares pinax with libghostty-vt on random output.
 // PINAX_FUZZTIME sets how long it runs, and PINAX_SEED where it starts.
 func TestGhostty(t *testing.T) {
+	t.Parallel()
 	d := 10 * time.Second
 	if v := os.Getenv("PINAX_FUZZTIME"); v != "" {
 		var err error
