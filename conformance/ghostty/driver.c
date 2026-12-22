@@ -1,6 +1,7 @@
 // Applies terminal output to libghostty-vt and prints the state it leads to.
 //
 // Request:  u16 cols, u16 rows, u32 length (little endian), then the bytes.
+// The bytes 0 1 c r in the input change the size to c columns and r rows.
 // Response: u32 length, then the dump as text. conformance/dump.go writes the
 // same format for pinax.
 #include <ghostty/vt.h>
@@ -50,7 +51,9 @@ static bool mode_on(GhosttyTerminal t, int n, bool ansi) {
   return m.value;
 }
 
-static void dump(GhosttyTerminal t, int cols, int rows) {
+static void cell(GhosttyTerminal t, GhosttyPointTag where, const char *mark, int r, int c, int first);
+
+static void dump(GhosttyTerminal t, int cols, int rows, bool doubt, bool hidden) {
   out_len = 0;
   uint16_t x = 0, y = 0;
   bool pending = false;
@@ -59,6 +62,7 @@ static void dump(GhosttyTerminal t, int cols, int rows) {
   ghostty_terminal_get(t, GHOSTTY_TERMINAL_DATA_CURSOR_Y, &y);
   ghostty_terminal_get(t, GHOSTTY_TERMINAL_DATA_CURSOR_PENDING_WRAP, &pending);
   ghostty_terminal_get(t, GHOSTTY_TERMINAL_DATA_ACTIVE_SCREEN, &scr);
+  if (doubt || hidden && scr != GHOSTTY_TERMINAL_SCREEN_ALTERNATE) put("unsure\n");
   put("cursor %d %d pending=%d alt=%d\n", y, x, pending, scr == GHOSTTY_TERMINAL_SCREEN_ALTERNATE);
   put("modes");
   for (const int *m = dec_modes; *m; m++) {
@@ -70,56 +74,109 @@ static void dump(GhosttyTerminal t, int cols, int rows) {
   put("\nreplies ");
   for (size_t i = 0; i < replies_len; i++) put("%02x", (unsigned char)replies[i]);
   put("\n");
-  for (int r = 0; r < rows; r++) {
-    for (int c = 0; c < cols; c++) {
+  for (int r = 0; r < rows; r++)
+    for (int c = 0; c < cols; c++) cell(t, GHOSTTY_POINT_TAG_ACTIVE, "", r, c, c == 0);
+  size_t held = 0;
+  ghostty_terminal_get(t, GHOSTTY_TERMINAL_DATA_SCROLLBACK_ROWS, &held);
+  put("history %zu\n", held);
+  for (size_t r = 0; r < held; r++)
+    for (int c = 0; c < cols; c++) cell(t, GHOSTTY_POINT_TAG_HISTORY, "h", r, c, c == 0);
+}
+
+static void cell(GhosttyTerminal t, GhosttyPointTag where, const char *mark, int r, int c, int first) {
+  GhosttyGridRef ref = GHOSTTY_INIT_SIZED(GhosttyGridRef);
+  GhosttyPoint pt = {.tag = where, .value = {.coordinate = {.x = c, .y = r}}};
+  if (ghostty_terminal_grid_ref(t, pt, &ref) != GHOSTTY_SUCCESS) return;
+  if (first) {
+    GhosttyRow row;
+    bool wrap = false;
+    ghostty_grid_ref_row(&ref, &row);
+    ghostty_row_get(row, GHOSTTY_ROW_DATA_WRAP, &wrap);
+    if (wrap) put("%s%d wraps\n", mark, r);
+  }
+  GhosttyCell cell;
+  ghostty_grid_ref_cell(&ref, &cell);
+  GhosttyCellContentTag tag = 0;
+  GhosttyCellWide wide = 0;
+  bool prot = false;
+  ghostty_cell_get(cell, GHOSTTY_CELL_DATA_CONTENT_TAG, &tag);
+  ghostty_cell_get(cell, GHOSTTY_CELL_DATA_WIDE, &wide);
+  ghostty_cell_get(cell, GHOSTTY_CELL_DATA_PROTECTED, &prot);
+  GhosttyStyle st = GHOSTTY_INIT_SIZED(GhosttyStyle);
+  ghostty_style_default(&st);
+  uint32_t cps[64];
+  size_t n = 0;
+  if (tag == GHOSTTY_CELL_CONTENT_BG_COLOR_PALETTE) {
+    st.bg_color.tag = GHOSTTY_STYLE_COLOR_PALETTE;
+    ghostty_cell_get(cell, GHOSTTY_CELL_DATA_COLOR_PALETTE, &st.bg_color.value.palette);
+  } else if (tag == GHOSTTY_CELL_CONTENT_BG_COLOR_RGB) {
+    st.bg_color.tag = GHOSTTY_STYLE_COLOR_RGB;
+    ghostty_cell_get(cell, GHOSTTY_CELL_DATA_COLOR_RGB, &st.bg_color.value.rgb);
+  } else {
+    ghostty_grid_ref_style(&ref, &st);
+    ghostty_grid_ref_graphemes(&ref, cps, 64, &n);
+  }
+  uint8_t uri[256];
+  size_t ulen = 0;
+  ghostty_grid_ref_hyperlink_uri(&ref, uri, sizeof uri, &ulen);
+  if (n && cps[0] == 0) n = 0;
+  if (!n && !wide && !prot && !ulen && ghostty_style_is_default(&st)) return;
+  put("%s%d,%d ", mark, r, c);
+  for (size_t i = 0; i < n; i++) put("%s%X", i ? "+" : "", cps[i]);
+  put(" w%d", wide);
+  color(st.fg_color);
+  color(st.bg_color);
+  color(st.underline_color);
+  put(" u%d %s%s%s%s%s%s%s%s%s %.*s\n", st.underline, st.bold ? "b" : "", st.faint ? "f" : "",
+      st.italic ? "i" : "", st.blink ? "k" : "", st.inverse ? "v" : "", st.invisible ? "h" : "",
+      st.strikethrough ? "s" : "", st.overline ? "o" : "", prot ? "p" : "", (int)ulen, uri);
+}
+
+// unsure reports whether Ghostty cannot be a reference for a reflow, because
+// its two marks for wrapped lines contradict each other or because the line
+// goes on in an empty row. It then joins lines that do not belong together.
+// While the alternate screen hides the primary one, there is no way to tell.
+static bool unsure(GhosttyTerminal t, int cols, int rows) {
+  size_t held = 0;
+  ghostty_terminal_get(t, GHOSTTY_TERMINAL_DATA_SCROLLBACK_ROWS, &held);
+  bool before = false, gap = false;
+  for (size_t y = 0; y < held + rows; y++) {
+    bool wrap = false, cont = false, empty = true, last = false;
+    for (int x = 0; x < cols; x++) {
       GhosttyGridRef ref = GHOSTTY_INIT_SIZED(GhosttyGridRef);
-      GhosttyPoint pt = {.tag = GHOSTTY_POINT_TAG_ACTIVE, .value = {.coordinate = {.x = c, .y = r}}};
-      if (ghostty_terminal_grid_ref(t, pt, &ref) != GHOSTTY_SUCCESS) continue;
-      if (c == 0) {
+      GhosttyPoint pt = {.tag = GHOSTTY_POINT_TAG_SCREEN, .value = {.coordinate = {.x = x, .y = y}}};
+      if (ghostty_terminal_grid_ref(t, pt, &ref) != GHOSTTY_SUCCESS) return true;
+      if (x == 0) {
         GhosttyRow row;
-        bool wrap = false;
         ghostty_grid_ref_row(&ref, &row);
         ghostty_row_get(row, GHOSTTY_ROW_DATA_WRAP, &wrap);
-        if (wrap) put("%d wraps\n", r);
+        ghostty_row_get(row, GHOSTTY_ROW_DATA_WRAP_CONTINUATION, &cont);
       }
       GhosttyCell cell;
-      ghostty_grid_ref_cell(&ref, &cell);
       GhosttyCellContentTag tag = 0;
       GhosttyCellWide wide = 0;
-      bool prot = false;
+      bool text = false;
+      ghostty_grid_ref_cell(&ref, &cell);
       ghostty_cell_get(cell, GHOSTTY_CELL_DATA_CONTENT_TAG, &tag);
       ghostty_cell_get(cell, GHOSTTY_CELL_DATA_WIDE, &wide);
-      ghostty_cell_get(cell, GHOSTTY_CELL_DATA_PROTECTED, &prot);
-      GhosttyStyle st = GHOSTTY_INIT_SIZED(GhosttyStyle);
-      ghostty_style_default(&st);
-      uint32_t cps[64];
-      size_t n = 0;
-      if (tag == GHOSTTY_CELL_CONTENT_BG_COLOR_PALETTE) {
-        st.bg_color.tag = GHOSTTY_STYLE_COLOR_PALETTE;
-        ghostty_cell_get(cell, GHOSTTY_CELL_DATA_COLOR_PALETTE, &st.bg_color.value.palette);
-      } else if (tag == GHOSTTY_CELL_CONTENT_BG_COLOR_RGB) {
-        st.bg_color.tag = GHOSTTY_STYLE_COLOR_RGB;
-        ghostty_cell_get(cell, GHOSTTY_CELL_DATA_COLOR_RGB, &st.bg_color.value.rgb);
-      } else {
+      ghostty_cell_get(cell, GHOSTTY_CELL_DATA_HAS_TEXT, &text);
+      // The mark of a spacer is lost if another wide character comes after it.
+      if (x == 0 && gap && wide == GHOSTTY_CELL_WIDE_WIDE) return true;
+      last = !text && !wide;
+      if (text || wide || tag == GHOSTTY_CELL_CONTENT_BG_COLOR_PALETTE || tag == GHOSTTY_CELL_CONTENT_BG_COLOR_RGB)
+        empty = false;
+      else {
+        // An empty cell that has its background from the style is lost.
+        GhosttyStyle st = GHOSTTY_INIT_SIZED(GhosttyStyle);
         ghostty_grid_ref_style(&ref, &st);
-        ghostty_grid_ref_graphemes(&ref, cps, 64, &n);
+        if (st.bg_color.tag != GHOSTTY_STYLE_COLOR_NONE) return true;
       }
-      uint8_t uri[256];
-      size_t ulen = 0;
-      ghostty_grid_ref_hyperlink_uri(&ref, uri, sizeof uri, &ulen);
-      if (n && cps[0] == 0) n = 0;
-      if (!n && !wide && !prot && !ulen && ghostty_style_is_default(&st)) continue;
-      put("%d,%d ", r, c);
-      for (size_t i = 0; i < n; i++) put("%s%X", i ? "+" : "", cps[i]);
-      put(" w%d", wide);
-      color(st.fg_color);
-      color(st.bg_color);
-      color(st.underline_color);
-      put(" u%d %s%s%s%s%s%s%s%s%s %.*s\n", st.underline, st.bold ? "b" : "", st.faint ? "f" : "",
-          st.italic ? "i" : "", st.blink ? "k" : "", st.inverse ? "v" : "", st.invisible ? "h" : "",
-          st.strikethrough ? "s" : "", st.overline ? "o" : "", prot ? "p" : "", (int)ulen, uri);
     }
+    if (cont != before || (cont && empty)) return true;
+    before = wrap;
+    gap = wrap && last;
   }
+  return false;
 }
 
 int main(void) {
@@ -135,8 +192,21 @@ int main(void) {
     if (ghostty_terminal_new(NULL, &t, cols, rows) != GHOSTTY_SUCCESS) return 2;
     replies_len = 0;
     ghostty_terminal_set(t, GHOSTTY_TERMINAL_OPT_WRITE_PTY, (const void *)on_write);
-    ghostty_terminal_vt_write(t, in, len);
-    dump(t, cols, rows);
+    size_t done = 0;
+    bool doubt = false, hidden = false;
+    for (size_t i = 0; i + 3 < len; i++) {
+      if (in[i] != 0 || in[i + 1] != 1) continue;
+      ghostty_terminal_vt_write(t, in + done, i - done);
+      GhosttyTerminalScreen scr = 0;
+      ghostty_terminal_get(t, GHOSTTY_TERMINAL_DATA_ACTIVE_SCREEN, &scr);
+      if (scr == GHOSTTY_TERMINAL_SCREEN_ALTERNATE) hidden = true;
+      else doubt = doubt || unsure(t, cols, rows);
+      cols = in[i + 2], rows = in[i + 3];
+      ghostty_terminal_resize(t, cols, rows, 0, 0);
+      done = i + 4, i += 3;
+    }
+    ghostty_terminal_vt_write(t, in + done, len - done);
+    dump(t, cols, rows, doubt, hidden);
     ghostty_terminal_free(t);
     uint8_t n[4] = {out_len, out_len >> 8, out_len >> 16, out_len >> 24};
     fwrite(n, 1, 4, stdout);

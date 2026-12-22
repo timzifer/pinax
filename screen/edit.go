@@ -48,9 +48,6 @@ func (s *Screen) fill(r *row, lo, hi int, c Cell) {
 // protected cells stay.
 func (s *Screen) erase(y, lo, hi int, selective bool) {
 	r := &s.g.rows[y]
-	if (!selective && !s.g.iso) || s.Style(r.cells[0]).Attr&Protected == 0 {
-		s.unspace(y, lo, true)
-	}
 	if r.cells[lo].Wide() == WideTail {
 		lo--
 	}
@@ -118,7 +115,6 @@ func (s *Screen) text(run []byte) {
 		limit := s.limit()
 		n := min(len(run), limit-g.x)
 		r := &g.rows[g.y]
-		s.unspace(g.y, g.x, true)
 		s.split(r, g.x)
 		s.split(r, g.x+n)
 		cells := r.cells[g.x : g.x+n]
@@ -141,19 +137,15 @@ func (s *Screen) unwrap(y int) {
 }
 
 // unspace clears the spacer at the end of row y-1 if the wide character that
-// did not fit there is about to change at column x of row y. With keep set, the
-// cell keeps its style, as it does when text overwrites the character.
-func (s *Screen) unspace(y, x int, keep bool) {
+// did not fit there is about to go at column x of row y. It stays a spacer, so
+// that a reflow does not put a space into the text.
+func (s *Screen) unspace(y, x int) {
 	if y == 0 || x > 1 || s.g.rows[y].cells[0].Wide() != WideHead {
 		return
 	}
 	r := &s.g.rows[y-1]
-	if c := r.cells[s.cols-1]; c.Wide() == WideSpacer {
-		if keep {
-			s.shifted(r, s.cols-1, s.cols)
-		} else {
-			s.fill(r, s.cols-1, s.cols, s.blank())
-		}
+	if r.cells[s.cols-1].Wide() == WideSpacer {
+		s.fill(r, s.cols-1, s.cols, makeCell(0, WideSpacer, s.blank().style()))
 	}
 }
 
@@ -207,9 +199,6 @@ func (s *Screen) print(c rune) {
 	}
 	s.setPen()
 	r := &g.rows[g.y]
-	if width == 1 || g.x > 0 {
-		s.unspace(g.y, g.x, true)
-	}
 	s.split(r, g.x)
 	s.split(r, g.x+width)
 	r.damage(g.x, g.x+width)
@@ -282,6 +271,9 @@ func (s *Screen) scroll(top, bottom, n int, keep bool) {
 	b := s.blank()
 	rows := s.g.rows[top : bottom+1]
 	if s.left == 0 && s.right == s.cols-1 {
+		if n > 0 && keep && top == 0 && s.g == &s.primary {
+			s.save(n)
+		}
 		k := n
 		if n < 0 {
 			k += height
@@ -428,7 +420,9 @@ func (s *Screen) backward(n int) {
 		return
 	}
 	// A count beyond the whole screen ends where it would after full rounds.
-	n = min(n, 2*s.cols*s.rows)
+	if size, round := s.cols*s.rows, (s.right-left+1)*(s.bottom-s.top+1); n > 2*size {
+		n = size + (n-size)%round
+	}
 	for n > 0 {
 		k := min(n, g.x-left)
 		g.x -= k
@@ -519,7 +513,6 @@ func (s *Screen) insertBlanks(n int) {
 	r := &s.g.rows[s.g.y]
 	lo, hi := s.g.x, s.right+1
 	n = min(n, hi-lo)
-	s.unspace(s.g.y, lo, true)
 	s.split(r, lo)
 	s.split(r, hi)
 	s.split(r, hi-n)
@@ -540,7 +533,7 @@ func (s *Screen) deleteChars(n int) {
 	lo, hi := s.g.x, s.right+1
 	n = min(n, hi-lo)
 	s.unwrap(s.g.y)
-	s.unspace(s.g.y, lo, false)
+	s.unspace(s.g.y, lo)
 	s.split(r, lo)
 	s.split(r, lo+n)
 	s.split(r, hi)
@@ -567,7 +560,7 @@ func (s *Screen) eraseChars(n int) {
 	s.g.pending = false
 	s.unwrap(s.g.y)
 	r, hi := &s.g.rows[s.g.y], min(s.g.x+n, s.cols)
-	s.unspace(s.g.y, s.g.x, false)
+	s.unspace(s.g.y, s.g.x)
 	if hi < s.cols && r.cells[hi].Wide() == WideTail {
 		hi++
 	}
@@ -602,6 +595,17 @@ func (s *Screen) eraseDisplay(how int, selective bool) {
 		s.eraseLine(1, selective)
 		hi = s.g.y
 	case 2:
+	case 3:
+		s.hist.clear()
+		return
+	case 22: // kitty: clear, but keep the text in the scrollback
+		n := s.rows
+		for n > 0 && !hasText(s.g.rows[n-1].cells) {
+			n--
+		}
+		if s.g == &s.primary {
+			s.save(n)
+		}
 	default:
 		return
 	}

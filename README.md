@@ -4,7 +4,7 @@ A terminal emulator core in pure Go: parser, screen model, input encoding, recor
 PNG, GIF and PDF. No cgo, every GOOS/GOARCH including WebAssembly, no allocations in steady state, every bound on
 work and memory budgeted.
 
-> **Status: in development.** The parser and the screen model work; scrollback, reflow, rendering, recording and
+> **Status: in development.** The parser, the screen model, scrollback and reflow work; rendering, recording and
 > export are to come. See [docs/concept.md](docs/concept.md) for the plan and
 > [docs/deviations.md](docs/deviations.md) for differences from xterm and Ghostty.
 

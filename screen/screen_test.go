@@ -143,6 +143,34 @@ func check(t *testing.T, s *Screen) {
 	}
 }
 
+// checkHistory tests the scrollback. It is slower than check.
+func checkHistory(t *testing.T, s *Screen) {
+	t.Helper()
+	n := 0
+	for _, c := range s.hist.chunks {
+		if c.first != s.hist.base+n || len(c.ends) == 0 || cap(c.cells) != s.hist.size {
+			t.Fatal("bad chunk")
+		}
+		n += len(c.ends)
+		for _, c := range c.cells {
+			if int(c.style()) >= len(s.styles.vals) || c.text&clusterBit != 0 && int(c.text&^clusterBit) >= len(s.clusters.vals) {
+				t.Fatal("the scrollback refers to nothing")
+			}
+		}
+	}
+	if len(s.hist.chunks) > s.hist.max || n != s.hist.len() {
+		t.Fatalf("%d chunks of %d, %d rows of %d", len(s.hist.chunks), s.hist.max, n, s.hist.len())
+	}
+	for y := range s.History() {
+		cells, _ := s.HistoryRow(y)
+		for x, c := range cells {
+			if (c.Wide() == WideHead) != (x+1 < len(cells) && cells[x+1].Wide() == WideTail) {
+				t.Fatalf("half a wide character in the scrollback at %d,%d", y, x)
+			}
+		}
+	}
+}
+
 func FuzzScreen(f *testing.F) {
 	for _, in := range []string{
 		"hello\r\n世界\x1b[2;4r\x1b[3S\x1b[31mx\x1b[J", "\x1b[?69h\x1b[2;5s世世世\x1b[2L\x1b[P\x1b[@",
@@ -153,7 +181,7 @@ func FuzzScreen(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, in []byte, cols, rows uint8) {
 		var a, b *Screen
-		opt := Options{Cols: int(cols%20) + 1, Rows: int(rows%10) + 1, Budgets: Budgets{Styles: 8, Clusters: 8, Links: 4, String: 64}}
+		opt := Options{Cols: int(cols%20) + 1, Rows: int(rows%10) + 1, Budgets: Budgets{Styles: 8, Clusters: 8, Links: 4, String: 64, Scrollback: 2048}}
 		a, b = New(opt), New(opt)
 		half := len(in) / 2
 		a.Write(in)
@@ -165,8 +193,13 @@ func FuzzScreen(f *testing.F) {
 		}
 		a.Resize(int(rows%30)+1, int(cols%12)+1)
 		check(t, a)
+		checkHistory(t, a)
 		a.Write(in)
 		check(t, a)
+		checkHistory(t, a)
+		a.Resize(int(cols%20)+1, int(rows%10)+1)
+		check(t, a)
+		checkHistory(t, a)
 	})
 }
 
