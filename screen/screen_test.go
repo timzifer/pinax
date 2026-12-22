@@ -1,0 +1,191 @@
+package screen
+
+import (
+	"bytes"
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/timzifer/pinax/policy"
+)
+
+func write(cols, rows int, in string) *Screen {
+	s := New(Options{Cols: cols, Rows: rows})
+	s.Write([]byte(in))
+	return s
+}
+
+func TestText(t *testing.T) {
+	for _, tc := range []struct{ name, in, want string }{
+		{"wrap", "abcdefgh", "abcde\nfgh\n\n"},
+		{"scroll", "1\r\n2\r\n3\r\n4", "2\n3\n4\n"},
+		{"wide wrap", "abcd世x", "abcd\n世x\n\n"},
+		{"overwrite half", "世\b\bx", "x\n\n\n"},
+		{"combining", "e\u0301x", "e\u0301x\n\n\n"},
+		{"region", "1\r\n2\r\n3\x1b[2;3r\x1b[3H\n", "1\n3\n\n"},
+		{"insert", "abc\r\x1b[2@", "  abc\n\n\n"},
+		{"drawing", "\x1b(0qx\x1b(B", "─│\n\n\n"},
+		{"protected", "\x1b[1\"qa\x1b[0\"qb\x1b[?2K", "a\n\n\n"},
+		{"alternate", "a\x1b[?1049hb\x1b[?1049l", "a\n\n\n"},
+		{"repeat", "a\x1b[2b", "aaa\n\n\n"},
+	} {
+		if got := write(5, 3, tc.in).Text(); got != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestReplies(t *testing.T) {
+	for in, want := range map[string]string{
+		"\x1b[5n":                          "\x1b[0n",
+		"ab\x1b[6n":                        "\x1b[1;3R",
+		"\x1b[?2026$p":                     "\x1b[?2026;2$y",
+		"\x1b[?9999$p":                     "\x1b[?9999;0$y",
+		"\x1b[4$p":                         "\x1b[4;2$y",
+		"\x1b[>5u\x1b[?u":                  "\x1b[?5u",
+		"\x1b[1;4:3;38;5;9m\x1bP$qm\x1b\\": "\x1bP1$r0;1;4:3;38:5:9m\x1b\\",
+		"\x1bP$qevil\x1b\\":                "\x1bP0$r\x1b\\",
+		"\x1b]2;evil\a\x1b[21t":            "",
+		"\x1b]52;c;?\a":                    "",
+		"\x1b[18t":                         "\x1b[8;3;5t",
+		"\x1b]4;1;#102030\a\x1b]4;1;?\a":   "\x1b]4;1;rgb:1010/2020/3030\a",
+	} {
+		var got []byte
+		s := New(Options{Cols: 5, Rows: 3, Effect: func(e *Effect) {
+			if e.Kind == Reply {
+				got = append(got, e.Data...)
+			}
+		}})
+		s.Write([]byte(in))
+		if string(got) != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestClipboardPolicy(t *testing.T) {
+	for d, want := range map[policy.Decision]string{policy.Drop: "", policy.Allow: "hi false", policy.Ask: "hi true"} {
+		got := ""
+		s := New(Options{Cols: 5, Rows: 3, Policy: &policy.Table{policy.ClipboardWrite: d}, Effect: func(e *Effect) {
+			got = fmt.Sprintf("%s %v", e.Data, e.Ask)
+		}})
+		s.Write([]byte("\x1b]52;c;aGk=\a"))
+		if got != want {
+			t.Errorf("decision %d: got %q, want %q", d, got, want)
+		}
+	}
+}
+
+// TestBudgets feeds more distinct styles, clusters and links than fit.
+func TestBudgets(t *testing.T) {
+	b := Budgets{Styles: 64, Clusters: 32, Links: 16}
+	s := New(Options{Cols: 40, Rows: 10, Budgets: b})
+	for i := range 20000 {
+		fmt.Fprintf(writer{s}, "\x1b[38;2;%d;%d;1m\x1b]8;;http://%d\a%c%c", i>>8&255, i&255, i, 'a'+i%26, 0x300+i%64)
+		if i%7 == 0 {
+			s.Write([]byte("\r\n"))
+		}
+	}
+	if n := len(s.styles.vals); n > b.Styles {
+		t.Errorf("%d styles", n)
+	}
+	if n := len(s.clusters.vals); n > b.Clusters {
+		t.Errorf("%d clusters", n)
+	}
+	if n := len(s.links.vals); n > b.Links {
+		t.Errorf("%d links", n)
+	}
+	check(t, s)
+
+	// Once the pressure is gone, styles work again.
+	s.Write([]byte("\x1b[0m\x1b[2J\x1b[H\x1b]8;;\a"))
+	for i := range 3000 {
+		fmt.Fprintf(writer{s}, "\x1b[H\x1b[38;2;9;9;%dmx", i&255)
+	}
+	if st := s.Style(s.Row(0)[0]); st.Fg == 0 {
+		t.Error("styles did not recover")
+	}
+}
+
+type writer struct{ s *Screen }
+
+func (w writer) Write(b []byte) (int, error) { w.s.Write(b); return len(b), nil }
+
+// check tests what must hold for every state.
+func check(t *testing.T, s *Screen) {
+	t.Helper()
+	g := s.g
+	if g.x < 0 || g.x >= s.cols || g.y < 0 || g.y >= s.rows {
+		t.Fatalf("cursor at %d,%d", g.y, g.x)
+	}
+	for _, g := range []*grid{&s.primary, &s.alternate} {
+		if len(g.rows) != s.rows {
+			t.Fatalf("%d rows", len(g.rows))
+		}
+		for y := range g.rows {
+			cells := g.rows[y].cells
+			if len(cells) != s.cols {
+				t.Fatalf("row %d has %d cells", y, len(cells))
+			}
+			for x, c := range cells {
+				if int(c.style()) >= len(s.styles.vals) || c.text&clusterBit != 0 && int(c.text&^clusterBit) >= len(s.clusters.vals) {
+					t.Fatalf("cell %d,%d refers to nothing", y, x)
+				}
+				head := x+1 < s.cols && cells[x+1].Wide() == WideTail
+				if (c.Wide() == WideHead) != head {
+					t.Fatalf("half a wide character at %d,%d", y, x)
+				}
+				if c.Wide() == WideSpacer && x != s.cols-1 {
+					t.Fatalf("spacer at %d,%d", y, x)
+				}
+			}
+		}
+	}
+}
+
+func FuzzScreen(f *testing.F) {
+	for _, in := range []string{
+		"hello\r\n世界\x1b[2;4r\x1b[3S\x1b[31mx\x1b[J", "\x1b[?69h\x1b[2;5s世世世\x1b[2L\x1b[P\x1b[@",
+		"\x1b[?1049he\u0301\x1b[?1049l\x1b7\x1b8\x1bc", "\x1b[?45h\x1b[?1045h\x1b[99D\x1b[99b\x1b#8",
+		"\x1b]8;id=a;http://x\x1b\\y\x1b]4;1;rgb:1/2/3\a\x1b[4hzz",
+	} {
+		f.Add([]byte(in), uint8(8), uint8(4))
+	}
+	f.Fuzz(func(t *testing.T, in []byte, cols, rows uint8) {
+		var a, b *Screen
+		opt := Options{Cols: int(cols%20) + 1, Rows: int(rows%10) + 1, Budgets: Budgets{Styles: 8, Clusters: 8, Links: 4, String: 64}}
+		a, b = New(opt), New(opt)
+		half := len(in) / 2
+		a.Write(in)
+		check(t, a)
+		b.Write(in[:half])
+		b.Write(in[half:])
+		if a.Text() != b.Text() || a.Cursor() != b.Cursor() {
+			t.Fatal("chunking changed the result")
+		}
+		a.Resize(int(rows%30)+1, int(cols%12)+1)
+		check(t, a)
+		a.Write(in)
+		check(t, a)
+	})
+}
+
+func BenchmarkWrite(b *testing.B) {
+	for _, bc := range []struct{ name, unit string }{
+		{"plain", strings.Repeat("The quick brown fox jumps over the lazy dog. ", 2) + "\r\n"},
+		{"sgr", "\x1b[38;2;10;20;30mab\x1b[1;4mcd\x1b[0m "},
+		{"cursor", "\x1b[12;40Hx\x1b[K\x1b[3A"},
+		{"wide", "世界こんにちは "},
+	} {
+		b.Run(bc.name, func(b *testing.B) {
+			in := bytes.Repeat([]byte(bc.unit), 64<<10/len(bc.unit))
+			s := New(Options{Cols: 120, Rows: 40})
+			s.Write(in)
+			b.SetBytes(int64(len(in)))
+			b.ReportAllocs()
+			for b.Loop() {
+				s.Write(in)
+			}
+		})
+	}
+}
