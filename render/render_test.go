@@ -71,6 +71,14 @@ func TestGolden(t *testing.T) {
 			compare(t, c.name, draw(New(opt), s, c.view))
 		})
 	}
+	t.Run("ligatures", func(t *testing.T) {
+		opt := options(t)
+		opt.Size, opt.Ligatures = 20, true
+		s := screen.New(screen.Options{Cols: 40, Rows: 4})
+		s.Write([]byte("a -> b => c != d <= e === f |> g :: h\r\n\x1b[1m-> => != <=\x1b[22;3m -> => != <=\x1b[0m <!-- --> //\r\n" +
+			"-\x1b[31m>\x1b[0m two colours, \x1b[42m->\x1b[0m one (->) [!=]\r\nwww ... ======== ->\b"))
+		compare(t, "ligatures", draw(New(opt), s, View{}))
+	})
 	files, _ := filepath.Glob("../conformance/corpus/testdata/*.vt")
 	for _, f := range files {
 		name := strings.TrimSuffix(filepath.Base(f), ".vt")
@@ -144,13 +152,18 @@ func compare(t *testing.T, name string, got *image.RGBA) {
 // TestIncremental checks that drawing only what changed, with any number of
 // workers and in a view of any kind, gives the same bytes as drawing it all.
 func TestIncremental(t *testing.T) {
+	t.Run("cells", func(t *testing.T) { testIncremental(t, false) })
+	t.Run("ligatures", func(t *testing.T) { testIncremental(t, true) })
+}
+
+func testIncremental(t *testing.T, ligatures bool) {
 	opt := options(t)
-	opt.Workers = 4
+	opt.Workers, opt.Ligatures = 4, ligatures
 	one := opt
 	one.Workers = 1
 	inc, full := New(opt), New(one)
 	r := rand.New(rand.NewPCG(1, 2))
-	parts := []string{"hello ", "\x1b[31;4:3m", "\x1b[0m", "\r\n", "\x1b[5;3H", "世界", "😀", "\x1b[7m", "\x1b[3m W", "│━╬", "\x1b[K", "\x1b[2J",
+	parts := []string{"hello ", "\x1b[31;4:3m", "\x1b[0m", "\r\n", "\x1b[5;3H", "世界", "😀", "\x1b[7m", "\x1b[3m W", "│━╬", "->", "=", "!=", "\x1b[K", "\x1b[2J",
 		"\x1b[4 q", "\x1b[6 q", "\x1b[2 q", "\x1b[?5h", "\x1b[?5l", "\x1b]11;#223344\a", "\x1b]111\a", "\x1b[S", "\x1b[L", "\x1b[?25l", "\x1b[?25h", "\x1b[5mb"}
 	s := screen.New(screen.Options{Cols: 30, Rows: 12})
 	img := image.NewRGBA(inc.Bounds(30, 12))
@@ -205,12 +218,22 @@ func BenchmarkDraw(b *testing.B) {
 			s.Write(fmt.Appendf(nil, "\x1b[3%dmfunc\x1b[0m draw%d(\x1b[1mdst\x1b[0m *image.RGBA) { return 世界 │ \x1b[48;5;%dmsome more text to fill the line\x1b[0m until its very end, or almost // %d\r\n", i%8, i, i, i))
 		}
 		img := image.NewRGBA(r.Bounds(s.Size()))
+		joined := opt
+		joined.Ligatures = true
+		withLigatures := New(joined)
 		name := map[int]string{1: "/one", 0: "/all"}[workers]
 		b.Run("full"+name, func(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
 				r.Invalidate()
 				r.Draw(img, s, View{})
+			}
+		})
+		b.Run("ligatures"+name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				withLigatures.Invalidate()
+				withLigatures.Draw(img, s, View{})
 			}
 		})
 		b.Run("scroll"+name, func(b *testing.B) {

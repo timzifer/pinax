@@ -171,12 +171,14 @@ func parse(t testing.TB, file string) []*text.Font {
 	return fs
 }
 
+var damaged = []string{"testdata/NotoColorEmoji-subset.ttf", "testdata/test_glyphs-glyf_colr_1.ttf", "../fonts/JetBrainsMono-Regular.ttf"}
+
 // TestDamaged reads fonts with some bytes changed. The font reader panics on
 // some, which must not get out, and sizes must stay sane.
 func TestDamaged(t *testing.T) {
-	var files [2][]byte
-	for i, name := range []string{"NotoColorEmoji-subset", "test_glyphs-glyf_colr_1"} {
-		data, err := os.ReadFile("testdata/" + name + ".ttf")
+	var files [3][]byte
+	for i, name := range damaged {
+		data, err := os.ReadFile(name)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -192,7 +194,7 @@ func TestDamaged(t *testing.T) {
 		}
 	}()
 	for seed := range uint64(n) {
-		data := files[seed%2]
+		data := files[seed%3]
 		r := rand.New(rand.NewPCG(seed, 1))
 		d := bytes.Clone(data)
 		for range 1 + r.IntN(6) {
@@ -217,6 +219,10 @@ func try(t *testing.T, data []byte) {
 	}
 	r.Draw("😀", text.Emoji, 2)
 	r.Draw("0", 0, 1)
+	const joined = "-><=!=|>"
+	if all := r.DrawLigatures(joined, text.Italic); all != nil && len(all) != len(joined) {
+		t.Fatalf("%d cells for ligatures of %d", len(all), len(joined))
+	}
 	for i, c := range testGlyphs() {
 		if i%10 == len(data)%10 && fs[0].Has(c) {
 			r.Draw(string(c), text.Emoji, 2)
@@ -225,8 +231,8 @@ func try(t *testing.T, data []byte) {
 }
 
 func FuzzParse(f *testing.F) {
-	for _, name := range []string{"NotoColorEmoji-subset", "test_glyphs-glyf_colr_1"} {
-		data, err := os.ReadFile("testdata/" + name + ".ttf")
+	for _, name := range damaged {
+		data, err := os.ReadFile(name)
 		if err != nil {
 			f.Fatal(err)
 		}

@@ -320,3 +320,11 @@ func TestNoAllocs(t *testing.T) {
 		t.Errorf("%v allocations", n)
 	}
 }
+
+// Outside the margins, DCH does nothing at all, and so keeps a pending wrap.
+func TestDeleteOutsideMargins(t *testing.T) {
+	s := write(12, 3, "\x1b[?69h\x1b[4;7s\x1b[10Gabc\x1b[Px")
+	if x, y := s.Cursor().X, s.Cursor().Y; x != 4 || y != 1 {
+		t.Errorf("cursor at %d,%d", x, y)
+	}
+}

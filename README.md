@@ -23,6 +23,8 @@ img := image.NewRGBA(r.Bounds(s.Size()))
 r.Draw(img, s, render.View{}) // later calls draw only what has changed
 ```
 
+With `render.Options{Ligatures: true}`, characters such as `->` and `!=` are joined as the font does it.
+
 ## Recording
 
 ```go
@@ -119,7 +121,7 @@ A frame of 1920×1080 pixels full of text, at 16 pixels per em, on an Apple M5:
 
 | compared with | result |
 |---|---|
-| libghostty-vt 1.4.0, random output | equal but for [documented cases](docs/deviations.md), in 1.9 million inputs |
+| libghostty-vt 1.4.0, random output | equal but for [documented cases](docs/deviations.md), in 5.8 million inputs |
 | libghostty-vt 1.4.0, random keys, mouse events and pasted text in random modes | equal but for documented cases |
 | libghostty-vt 1.4.0, recordings of vim, less, htop, nano, mc, tmux and vttest | equal at 20 points of each, and with changes of the size at random points |
 | libghostty-vt 1.4.0, width of every character of Unicode 18, alone and in clusters | equal |

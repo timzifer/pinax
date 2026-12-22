@@ -221,10 +221,31 @@ func against(o *Oracle, cols, rows int, in []byte) (d string, same bool, err err
 	if d != "" && onlyBlank(d) && lostSpacer(cols, rows, in) {
 		return "", false, nil
 	}
-	if d != "" && staleWrap(cols, rows, in) {
+	if d != "" && (staleWrap(cols, rows, in) || unprotected(d) || marginsDEC.Match(in) || variantThenTone.Match(in)) {
 		return "", false, nil
 	}
 	return d, true, nil
+}
+
+// variantThenTone finds a skin tone that comes with mode 2027 on, after a
+// variation selector that Ghostty dropped with it off (see handVariant). Only
+// without the selector do the emoji and the tone belong together.
+var variantThenTone = regexp.MustCompile(`(?s)[👍👧👩][\x{FE0E}\x{FE0F}].*\x1b\[\?2027h.*[\x{1F3FB}-\x{1F3FF}]`)
+
+// marginsDEC finds output with margins and the character set for lines. Ghostty
+// then wraps wide characters to the right of the margins in another way than
+// without the character set, and than xterm.
+var marginsDEC = regexp.MustCompile(`(?s)\x1b\[\?69h.*\x1b[()]0|\x1b[()]0.*\x1b\[\?69h`)
+
+// unprotected reports whether d is only about characters that Ghostty does not
+// protect. That happens to the first one that is written over a wide one.
+func unprotected(d string) bool {
+	for l := range strings.Lines(d) {
+		if l = strings.TrimRight(l, "\n"); l != "" && !(strings.HasPrefix(l, "  pinax ") && strings.HasSuffix(l, "p ")) {
+			return false
+		}
+	}
+	return true
 }
 
 // staleWrap reports whether a character before the cursor became wide while a
@@ -276,8 +297,8 @@ func lostSpacer(cols, rows int, in []byte) bool {
 				return true
 			}
 		}
-		for y := range h - 1 {
-			if s.Row(y)[w-1].Wide() == screen.WideSpacer && s.Row(y + 1)[0].Wide() != screen.WideHead {
+		for y := range h {
+			if s.Row(y)[w-1].Wide() == screen.WideSpacer && (y == h-1 || s.Row(y + 1)[0].Wide() != screen.WideHead) {
 				return true
 			}
 		}
