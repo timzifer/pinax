@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pinax viewer</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; background: #000; color: #ddd; font: 14px system-ui, sans-serif; }
+  #room { flex: 1; min-height: 0; overflow: auto; touch-action: none; }
+  canvas { display: block; }
+  form { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 10px; background: #1c1c1e; }
+  button, select { font: inherit; color: inherit; background: #333; border: 1px solid #555; border-radius: 6px; min-height: 32px; padding: 0 10px; }
+  #play { min-width: 4.5em; }
+  #time { flex: 1; min-width: 100px; }
+  output { font-variant-numeric: tabular-nums; }
+  #error { padding: 10px; color: #f99; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<div id="room"><canvas id="screen" role="img" aria-label="Terminal"></canvas></div>
+<p id="error" role="alert" hidden></p>
+<form>
+  <button id="play" type="button">Pause</button>
+  <input id="time" type="range" min="0" step="0.01" value="0" aria-label="Time">
+  <output id="clock"></output>
+  <label>Width
+    <select id="cols">
+      <option value="0">as the window</option>
+      <option value="50">50 columns</option>
+      <option value="80">80 columns</option>
+      <option value="-1">as the session</option>
+    </select>
+  </label>
+</form>
+<script src="wasm_exec.js"></script>
+<script>
+  var fail = e => { const p = document.getElementById("error"); p.textContent = String(e); p.hidden = false }
+  const go = new Go()
+  WebAssembly.instantiateStreaming(fetch("viewer.wasm"), go.importObject).then(r => go.run(r.instance)).catch(fail)
+</script>
+</body>
+</html>

@@ -69,7 +69,12 @@ var v screen.Viewer // one for each person who looks on
 r.Draw(img, v.Show(s, 50, 30, 0), render.View{})
 ```
 
-A phone reads a session of 200 columns in 50. The program does not notice.
+A phone reads a session of 200 columns in 50. The program does not notice. To see it in the browser, where all of pinax
+runs as WebAssembly (2.7 MB compressed, with fonts):
+
+```sh
+go run ./examples/viewer [session.pinax]
+```
 
 ## Input
 
