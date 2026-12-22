@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/timzifer/pinax/screen"
@@ -64,7 +65,8 @@ func TestCorpus(t *testing.T) {
 	}
 }
 
-// TestWidths compares the width of every character on its own.
+// TestWidths compares the width of every character on its own, and in clusters
+// that tell its properties.
 func TestWidths(t *testing.T) {
 	t.Parallel()
 	o, err := Start()
@@ -72,6 +74,37 @@ func TestWidths(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer o.Close()
+	const on = "\x1b[?2027h"
+	var wg sync.WaitGroup
+	for _, c := range []struct {
+		mode, format string
+		last         rune
+	}{
+		{"", "%c", 0x110000},
+		{"", "%c\ufe0f", 0x20000},
+		{on, "a%c", 0x110000},
+		{on, "%c\ufe0f", 0x20000},
+		{on, "%c\ufe0e", 0x20000},
+		{on, "%c\U0001F3FB", 0x20000},
+		{on, "%c\u200d😀", 0x20000},
+		{on, "😀\u200d%c", 0x20000},
+		{on, "\u0915\u094d%c", 0x20000},
+		{on, "%c\u0915", 0x20000},
+		{on, "\u1100%c", 0x20000},
+		{on, "\uac00%c", 0x20000},
+		{on, "\uac01%c", 0x20000},
+		{on, "%c\u1100", 0x20000},
+		{on, "%c\u1161", 0x20000},
+		{on, "%c\u11a8", 0x20000},
+		{on, "\u0600%c", 0x20000},
+		{on, "🇩%c", 0x20000},
+	} {
+		wg.Go(func() { widths(t, o, c.mode, c.format, c.last) })
+	}
+	wg.Wait()
+}
+
+func widths(t *testing.T, o *Oracle, mode, format string, end rune) {
 	column := func(d string) []string {
 		_, d, _ = strings.Cut(d, "\nreplies ")
 		d, _, _ = strings.Cut(d, "\n")
@@ -81,17 +114,18 @@ func TestWidths(t *testing.T) {
 	bad, lo, last := 0, rune(-1), ""
 	flush := func(hi rune) {
 		if lo >= 0 {
-			t.Errorf("%U to %U: %s", lo, hi, last)
+			t.Errorf("%s%q: %U to %U: %s", mode[min(1, len(mode)):], format, lo, hi, last)
 		}
 		lo = -1
 	}
-	for base := rune(0xA0); base < 0x110000; base += 4096 {
+	for base := rune(0xA0); base < end; base += 4096 {
 		var in strings.Builder
+		in.WriteString(mode)
 		var rs []rune
-		for r := base; r < min(base+4096, 0x110000); r++ {
+		for r := base; r < min(base+4096, end); r++ {
 			if r < 0xD800 || r > 0xDFFF {
 				rs = append(rs, r)
-				in.WriteString("\r" + string(r) + "\x1b[6n")
+				fmt.Fprintf(&in, "\r"+format+"\x1b[6n", r)
 			}
 		}
 		if len(rs) == 0 {
@@ -99,7 +133,8 @@ func TestWidths(t *testing.T) {
 		}
 		want, err := o.Dump(cols, rows, []byte(in.String()))
 		if err != nil {
-			t.Fatal(err)
+			t.Error(err)
+			return
 		}
 		a, b := column(Dump(cols, rows, []byte(in.String()))), column(want)
 		for i, r := range rs {
@@ -117,6 +152,8 @@ func TestWidths(t *testing.T) {
 			}
 		}
 	}
-	flush(0x10FFFF)
-	t.Logf("%d characters differ", bad)
+	flush(end - 1)
+	if bad > 0 {
+		t.Errorf("%s%q: %d characters differ", mode[min(1, len(mode)):], format, bad)
+	}
 }

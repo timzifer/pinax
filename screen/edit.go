@@ -159,11 +159,17 @@ func (s *Screen) print(c rune) {
 	}
 	width := 1
 	if c > 0xFF {
+		clusters := s.modes.has(modeClusters)
+		if clusters && s.join(c) {
+			return
+		}
 		width = uni.Width(c)
-	}
-	if width == 0 {
-		s.combine(c)
-		return
+		if width == 0 {
+			if !clusters {
+				s.combine(c)
+			}
+			return
+		}
 	}
 	s.last = c
 	if g.pending {
@@ -209,38 +215,6 @@ func (s *Screen) print(c rune) {
 		r.cells[g.x] = makeCell(uint32(set.translate(c)), Narrow, s.penID)
 	}
 	s.advance(width, limit)
-}
-
-// combine adds a zero-width character to the one before the cursor.
-func (s *Screen) combine(c rune) {
-	g := s.g
-	x := g.x
-	if !g.pending || !s.modes.has(modeWrap) {
-		x--
-	}
-	if x < 0 {
-		return
-	}
-	r := &g.rows[g.y]
-	if r.cells[x].Wide() == WideTail {
-		x--
-	}
-	if r.cells[x].Empty() {
-		return
-	}
-	if s.clusters.full(1) {
-		s.collect()
-	}
-	cell := &r.cells[x]
-	s.buf = s.AppendText(s.buf[:0], *cell)
-	s.buf = append(s.buf, string(c)...)
-	if len(s.buf) > s.opt.Budgets.ClusterBytes {
-		return
-	}
-	if i := s.clusters.put(string(s.buf)); i != 0 {
-		cell.text = clusterBit | i
-		r.damage(x, x+1)
-	}
 }
 
 func (c charset) translate(r rune) rune {

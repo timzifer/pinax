@@ -42,7 +42,7 @@ static void color(GhosttyStyleColor c) {
 }
 
 static const int dec_modes[] = {1, 5, 6, 7, 9, 12, 25, 45, 66, 69, 1000, 1002, 1003, 1004, 1005,
-                                1006, 1007, 1015, 1016, 1045, 2004, 2026, 0};
+                                1006, 1007, 1015, 1016, 1045, 2004, 2026, 2027, 0};
 static const int ansi_modes[] = {2, 4, 12, 20, 0};
 
 static bool mode_on(GhosttyTerminal t, int n, bool ansi) {

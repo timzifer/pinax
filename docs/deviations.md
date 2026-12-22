@@ -26,6 +26,8 @@ These are pinax's own choice:
 | ED 2 with a prompt marked by OSC 133 | clears in place | may scroll into the scrollback | the simpler rule |
 | DCS cancelled by CAN or SUB | dropped | still carried out | hostile input |
 | string over its budget | dropped | cut | half a title or address is worse than none |
+| variation selector after an emoji that takes a skin tone, mode 2027 off | kept, as after other emoji | dropped | looks like an oversight |
+| wide cluster in a region of one column, mode 2027 on | stays narrow | moves on without end of the row | no half characters |
 | mark of the empty cell where a wide character wrapped | cleared with the character | in some cases kept or lost | not visible |
 
 After a change of the size:

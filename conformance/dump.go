@@ -180,7 +180,7 @@ func dump(cols, rows int, in []byte) (state string, same bool) {
 	c := s.Cursor()
 	flag := map[bool]int{true: 1}
 	fmt.Fprintf(&b, "cursor %d %d pending=%d alt=%d\nmodes", c.Y, c.X, flag[c.Pending], flag[s.Alternate()])
-	for _, m := range []int{1, 5, 6, 7, 9, 12, 25, 45, 66, 69, 1000, 1002, 1003, 1004, 1005, 1006, 1007, 1015, 1016, 1045, 2004, 2026} {
+	for _, m := range []int{1, 5, 6, 7, 9, 12, 25, 45, 66, 69, 1000, 1002, 1003, 1004, 1005, 1006, 1007, 1015, 1016, 1045, 2004, 2026, 2027} {
 		if s.Mode(m) {
 			fmt.Fprintf(&b, " ?%d", m)
 		}
