@@ -77,7 +77,8 @@ type Terminal struct {
 	r   *render.Renderer
 	img *image.RGBA
 
-	mu    sync.Mutex // guards the recording
+	mu    sync.Mutex // guards the rest
+	wrote bool       // the program has written something
 	rec   *record.Recorder
 	taped bytes.Buffer
 }
@@ -129,6 +130,7 @@ func (p *tape) Read(b []byte) (int, error) {
 	n, err := p.ReadWriter.Read(b)
 	p.t.mu.Lock()
 	defer p.t.mu.Unlock()
+	p.t.wrote = p.t.wrote || n > 0
 	if p.t.rec != nil {
 		p.t.rec.Write(b[:n])
 	}
@@ -189,10 +191,15 @@ func (t *Terminal) Paste(text string) {
 	t.must(t.term.Paste(text))
 }
 
-// Mouse sends an event of the mouse. The program gets it only if it asked for
-// such events.
+// Mouse sends an event of the mouse. It waits until the program asks for such
+// events, since many do so only after they have drawn the first screen.
 func (t *Terminal) Mouse(e input.MouseEvent) {
 	t.t.Helper()
+	ctx, cancel := t.context()
+	defer cancel()
+	if err := t.term.Wait(ctx, func(s *screen.Screen) bool { return input.StateOf(s).Tracking != 0 }); err != nil {
+		t.t.Fatalf("the program does not use the mouse: %v", err)
+	}
 	t.must(t.term.Mouse(e))
 }
 
@@ -311,6 +318,12 @@ func (t *Terminal) Golden(name string) {
 		}
 	}
 	if update {
+		// A program that is slow to start is quiet too.
+		t.must(t.term.Wait(ctx, func(*screen.Screen) bool {
+			t.mu.Lock()
+			defer t.mu.Unlock()
+			return t.wrote
+		}))
 		t.must(t.term.WaitQuiet(ctx, quiet))
 		t.term.Look(look)
 		t.must(os.MkdirAll(filepath.Dir(text), 0o755))

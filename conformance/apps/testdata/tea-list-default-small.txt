@@ -1,0 +1,27 @@
+50x16, alternate screen, no cursor
+────────
+
+    Filter:
+
+    23 items
+
+    Raspberry Pi’s
+    I have ’em all over my house
+
+    Nutella
+    It's good on toast
+
+
+    ••••••••••••
+
+    esc cancel
+
+────────
+1: 4-10 fg=7
+3: 4-5 fg=#777777; 7-11 fg=#777777
+5: 4-12 fg=#777777; 14-17 fg=#777777
+6: 4 fg=#4d4d4d; 6-9 fg=#4d4d4d; 11-13 fg=#4d4d4d; 15-17 fg=#4d4d4d; 19-22 fg=#4d4d4d; 24-25 fg=#4d4d4d; 27-31 fg=#4d4d4d
+8: 4-10 fg=#777777
+9: 4-7 fg=#4d4d4d; 9-12 fg=#4d4d4d; 14-15 fg=#4d4d4d; 17-21 fg=#4d4d4d
+12: 4 fg=#979797; 5-15 fg=#3c3c3c
+14: 4-6 fg=#626262; 8-13 fg=#4a4a4a

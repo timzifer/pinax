@@ -85,6 +85,39 @@ func TestInput(t *testing.T) {
 	term.WaitEnd()
 }
 
+// TestMouse clicks before the program asks for the mouse.
+func TestMouse(t *testing.T) {
+	for _, late := range []bool{true, false} {
+		log, failed := try(t, func(t testing.TB) {
+			r, w := io.Pipe()
+			t.Cleanup(func() { w.Close() })
+			got := make(chan string, 9)
+			go func() {
+				io.WriteString(w, "ready")
+				if late {
+					time.Sleep(50 * time.Millisecond)
+					io.WriteString(w, "\x1b[?1000;1006h")
+				}
+			}()
+			term := tuitest.New(t, struct {
+				io.Reader
+				io.Writer
+			}{r, sink(got)}, tuitest.Options{Timeout: 500 * time.Millisecond})
+			term.ClickText("ready")
+			if s := <-got; !strings.HasPrefix(s, "\x1b[<0;1;1M") {
+				t.Fatalf("got %q", s)
+			}
+		})
+		if failed == late || !late && !strings.Contains(log, "does not use the mouse") {
+			t.Errorf("late %v: %v, %s", late, failed, log)
+		}
+	}
+}
+
+type sink chan string
+
+func (s sink) Write(b []byte) (int, error) { s <- string(b); return len(b), nil }
+
 func TestGolden(t *testing.T) {
 	t.Setenv("TMPDIR", t.TempDir())
 	t.Setenv("TMP", os.Getenv("TMPDIR")) // Windows
@@ -107,6 +140,24 @@ func TestGolden(t *testing.T) {
 	if log, failed := try(t, golden(text, o)); failed {
 		t.Error(log)
 	}
+	// The files of a program that is slow to start are not empty.
+	t.Setenv(tuitest.UpdateVar, "1")
+	slow := func(t testing.TB) {
+		r, w := io.Pipe()
+		defer w.Close()
+		time.AfterFunc(600*time.Millisecond, func() { io.WriteString(w, "late") })
+		tuitest.New(t, struct {
+			io.Reader
+			io.Writer
+		}{r, io.Discard}, o).Golden("slow")
+	}
+	if log, failed := try(t, slow); failed {
+		t.Error(log)
+	}
+	if b, _ := os.ReadFile(filepath.Join(o.Dir, "slow.txt")); !strings.Contains(string(b), "late") {
+		t.Errorf("a slow program: %s", b)
+	}
+	t.Setenv(tuitest.UpdateVar, "0")
 	// Another way to the same screen.
 	if log, failed := try(t, golden("\x1b[2;2Hx\x1b[H\x1b[31;1mold\x1b[2J\x1b[H\x1b[0;1mbold\x1b[0m\x1b[32m \x1b[31mred", o)); failed {
 		t.Error(log)

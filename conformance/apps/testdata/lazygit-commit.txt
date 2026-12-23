@@ -1,0 +1,59 @@
+120x36, alternate screen, no cursor
+────────
+╭─[1]─Status───────────────────────────╮╭─[0]─Patch────────────────────────────────────────────────────────────────────╮
+│work → main                           ││diff --git a/src/main.go b/src/main.go                                        ▐
+╰──────────────────────────────────────╯│index bd080b0..4fb2b02 100644                                                 ▐
+╭─[2]─Files - Worktrees - Submodules───╮│--- a/src/main.go                                                             ▐
+│▼ /                                   ││+++ b/src/main.go                                                             ▐
+│  ?? notes.txt                        ││@@ -2,4 +2,5 @@ package main                                                  ▐
+│  ▼ src                               ││                                                                              ▐
+│     M main.go                        ││ func main() {                                                                ▐
+│                                      ││    println("one")                                                            ▐
+│                                      ││+   println("世界", 2)                                                        ▐
+│                                      ││ }                                                                            ▐
+│                                      ││                                                                              ▐
+╰───────────────────────────────4 of 4─╯│                                                                              ▐
+╭─[3]─Local branches - Remotes - Tags──╮│                                                                              ▐
+│  * main                              ││                                                                              ▐
+│                                      ││                                                                              ▐
+│                                      ││                                                                              ▐
+│                                      ││                                                                              ▐
+│                                      ││                                                                              ▐
+│                                      ││                                                                              ▐
+│                                      ││                                                                              ▐
+│                                      ││                                                                              ▐
+╰───────────────────────────────1 of 1─╯│                                                                              ▐
+╭─[4]─Diff files (63d7c14 Print more)──╮│                                                                              ▐
+│▼ src                                 ││                                                                              │
+│  M main.go                           ││                                                                              │
+│                                      ││                                                                              │
+│                                      ││                                                                              │
+│                                      ││                                                                              │
+│                                      ││                                                                              │
+│                                      ││                                                                              │
+╰───────────────────────────────1 of 2─╯╰──────────────────────────────────────────────────────────────────────────────╯
+╭─[5]─Stash────────────────────────────╮╭─Command log──────────────────────────────────────────────────────────────────╮
+│                                      ││You can hide/focus this panel by pressing '@'                                 │
+╰───────────────────────────────0 of 0─╯╰──────────────────────────────────────────────────────────────────────────────╯
+Checkout: c | Discard: d | Toggle file included in patch: <space> | Exit subview: <esc> | Keybindings: ?         v0.68.0
+────────
+1: 41-44 bold; 46-50 bold; 52-64 bold; 66-78 bold
+2: 41-45 bold; 47-62 bold; 64-69 bold
+3: 6-10 fg=2; 41-43 bold; 45-57 bold
+4: 41-43 bold; 45-57 bold
+5: 3-4 fg=1; 41-42 fg=6; 44-47 fg=6; 49-52 fg=6; 54-55 fg=6
+7: 6 fg=1
+9: 41 fg=2; 45-59 fg=2; 61-62 fg=2
+13: 6-10 fg=2; 12-19 fg=2
+14: 3 fg=2
+23: 0-9 bold fg=2; 11-15 bold fg=2; 17-24 bold fg=2; 26-30 bold fg=2; 32-39 bold fg=2
+24: 0 bold fg=2; 1 bold bg=4; 2 bg=4; 3-5 bold bg=4; 6-38 bg=4; 39 bold fg=2
+25: 0 bold fg=2; 3 fg=3; 39 bold fg=2
+26: 0 bold fg=2; 39 bold fg=2
+27: 0 bold fg=2; 39 bold fg=2
+28: 0 bold fg=2; 39 bold fg=2
+29: 0 bold fg=2; 39 bold fg=2
+30: 0 bold fg=2; 39 bold fg=2
+31: 0-32 bold fg=2; 34-35 bold fg=2; 37-39 bold fg=2
+33: 41-43 fg=6; 45-47 fg=6; 49-58 fg=6; 60-63 fg=6; 65-69 fg=6; 71-72 fg=6; 74-81 fg=6; 83-85 fg=6
+35: 0-8 fg=4; 10 fg=4; 12 fg=4; 14-21 fg=4; 23 fg=4; 25 fg=4; 27-32 fg=4; 34-37 fg=4; 39-46 fg=4; 48-49 fg=4; 51-56 fg=4; 58-64 fg=4; 66 fg=4; 68-71 fg=4; 73-80 fg=4; 82-86 fg=4; 88 fg=4; 90-101 fg=4; 103 fg=4

@@ -24,3 +24,5 @@ should not need a PTY, and users of pinax who do not use Bubble Tea should not g
 - Without a PTY, Bubble Tea expects that the terminal turns LF into CR LF, and finds no colours. `bubble` does the one
   and sets the other. `TestPTY` runs the same program in a real PTY against the same golden files.
 - The program in these tests also tests pinax: its output is part of the corpus that is compared with libghostty-vt.
+- `TestApps` in `conformance/` uses real programs in a container (`conformance/apps`), made with Bubble Tea 1 and 2, gocui,
+  tview and tcell. They are fixed in version and show nothing random. creack/pty is a dependency of that module only.

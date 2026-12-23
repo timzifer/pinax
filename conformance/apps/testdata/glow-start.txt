@@ -1,0 +1,41 @@
+80x24, alternate screen, cursor in row 23 column 5
+────────
+
+   Sample
+
+  Some bold, italic, struck and  code  text, with a link https://example.com/.
+
+  • one
+  • two: 世界 and 😀
+    1. nested
+
+
+  │ A quote that is long enough to wrap in a narrow terminal, since it goes on
+  │ and on.
+
+   Name                                │                              Value
+  ─────────────────────────────────────┼────────────────────────────────────
+   a                                   │                                  1
+   東京                                │                               37.4
+
+    func main() {
+            fmt.Println("hello")
+
+    }
+
+(END)
+────────
+1: 2 bg=63; 3-8 bold fg=228 bg=63; 9 bg=63
+3: 2-5 fg=252; 7-10 bold fg=252; 11 fg=252; 13-18 italic fg=252; 19 fg=252; 21-26 strikethrough fg=252; 28-30 fg=252; 32 bg=236; 33-36 fg=203 bg=236; 37 bg=236; 39-43 fg=252; 45-48 fg=252; 50 fg=252; 52-55 bold fg=35; 57-76 underline fg=30; 77 fg=252
+5: 2 fg=252; 4-6 fg=252
+6: 2 fg=252; 4-7 fg=252; 9-12 fg=252; 14-16 fg=252; 18-19 fg=252
+7: 4-5 fg=252; 7-12 fg=252
+10: 2 fg=252; 4 fg=252; 6-10 fg=252; 12-15 fg=252; 17-18 fg=252; 20-23 fg=252; 25-30 fg=252; 32-33 fg=252; 35-38 fg=252; 40-41 fg=252; 43 fg=252; 45-50 fg=252; 52-60 fg=252; 62-66 fg=252; 68-69 fg=252; 71-74 fg=252; 76-77 fg=252
+11: 2 fg=252; 4-6 fg=252; 8-10 fg=252
+13: 3-6 fg=252; 70-74 fg=252
+15: 3 fg=252; 74 fg=252
+16: 3-6 fg=252; 71-74 fg=252
+18: 4-7 fg=39; 9-12 fg=42; 13-14 fg=187; 16 fg=187
+19: 12-14 fg=251; 15 fg=187; 16-22 fg=42; 23 fg=187; 24-30 fg=173; 31 fg=187
+21: 4 fg=187
+23: 0-4 inverse
