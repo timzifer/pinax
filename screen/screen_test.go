@@ -254,6 +254,8 @@ func FuzzScreen(f *testing.F) {
 	})
 }
 
+// BenchmarkWrite starts with an almost empty scrollback, so its B/op includes the
+// growth of the scrollback. See BenchmarkSteady for warm caches.
 func BenchmarkWrite(b *testing.B) {
 	for _, bc := range []struct{ name, unit string }{
 		{"plain", strings.Repeat("The quick brown fox jumps over the lazy dog. ", 2) + "\r\n"},
