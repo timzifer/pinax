@@ -39,6 +39,9 @@ type Terminal struct {
 
 	program io.ReadWriter
 	pending []byte        // input not yet written
+	queued  int           // bytes of input so far, with those in pending
+	sent    int           // bytes of them that the program took
+	lost    error         // why it takes no further input
 	more    chan struct{} // there is some
 	done    chan struct{} // reading has ended
 }
@@ -97,7 +100,18 @@ func (t *Terminal) write() {
 		b := t.pending
 		t.pending = nil
 		t.mu.Unlock()
-		if _, err := t.program.Write(b); err != nil {
+		n, err := t.program.Write(b)
+		t.mu.Lock()
+		t.sent += n
+		if err != nil {
+			// There may still be output, so this does not end the Terminal.
+			t.lost = fmt.Errorf("expect: the program takes no input: %w", err)
+			t.pending = nil
+			close(t.changed)
+			t.changed = make(chan struct{})
+		}
+		t.mu.Unlock()
+		if err != nil {
 			return
 		}
 	}
@@ -105,10 +119,11 @@ func (t *Terminal) write() {
 
 // queue adds input. The lock is held.
 func (t *Terminal) queue(b []byte) bool {
-	if len(t.pending)+len(b) > maxPending {
+	if t.lost != nil || len(t.pending)+len(b) > maxPending {
 		return false
 	}
 	t.pending = append(t.pending, b...)
+	t.queued += len(b)
 	select {
 	case t.more <- struct{}{}:
 	default:
@@ -117,20 +132,37 @@ func (t *Terminal) queue(b []byte) bool {
 }
 
 func (t *Terminal) send(f func(b []byte, s input.State) []byte) error {
+	_, err := t.sendTo(f)
+	return err
+}
+
+// sendTo is send, and returns the value of t.sent once all of it is written.
+func (t *Terminal) sendTo(f func(b []byte, s input.State) []byte) (end int, err error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.err != nil {
-		return t.err
+		return 0, t.err
+	}
+	if t.lost != nil {
+		return 0, t.lost
 	}
 	if !t.queue(f(nil, input.StateOf(t.s))) {
-		return errors.New("expect: the program does not read its input")
+		return 0, errors.New("expect: the program does not read its input")
 	}
-	return nil
+	return t.queued, nil
 }
 
 // Type sends text as if it was typed. A line feed is the Enter key.
+//
+// Input is written in the background. If that fails, the methods that send
+// input return the error from then on.
 func (t *Terminal) Type(text string) error {
-	return t.send(func(b []byte, s input.State) []byte {
+	_, err := t.typeTo(text)
+	return err
+}
+
+func (t *Terminal) typeTo(text string) (end int, err error) {
+	return t.sendTo(func(b []byte, s input.State) []byte {
 		for _, r := range text {
 			e := input.KeyEvent{Text: string(r), Rune: r}
 			switch r {
@@ -200,8 +232,14 @@ func (t *Terminal) Text() (text string) {
 
 // Wait waits until ok reports true, which it asks after every change. An update
 // that the program has not finished (mode 2026) does not count. The error says
-// what was on the screen.
+// what was on the screen, and if input was lost.
 func (t *Terminal) Wait(ctx context.Context, ok func(s *screen.Screen) bool) error {
+	return t.wait(ctx, 0, ok)
+}
+
+// wait is Wait for something that cannot happen before the program has taken
+// input up to end.
+func (t *Terminal) wait(ctx context.Context, end int, ok func(s *screen.Screen) bool) error {
 	for {
 		t.mu.Lock()
 		if !t.s.Held() && ok(t.s) {
@@ -209,14 +247,20 @@ func (t *Terminal) Wait(ctx context.Context, ok func(s *screen.Screen) bool) err
 			return nil
 		}
 		changed, err := t.changed, t.err
+		if err == nil && t.lost != nil && t.sent < end {
+			err = t.lost
+		}
+		if err == nil && ctx.Err() != nil {
+			err = ctx.Err()
+			if t.lost != nil {
+				err = fmt.Errorf("%w; %w", err, t.lost)
+			}
+		}
 		text := ""
-		if err != nil || ctx.Err() != nil {
+		if err != nil {
 			text = t.s.Text()
 		}
 		t.mu.Unlock()
-		if err == nil {
-			err = ctx.Err()
-		}
 		if err != nil {
 			return fmt.Errorf("%w; the screen shows:\n%s", err, text)
 		}
@@ -285,10 +329,11 @@ func (t *Terminal) Run(ctx context.Context, command string) (output string, exit
 	}
 	before := 0
 	t.Look(func(*screen.Screen) { before = t.ended })
-	if err := t.Type(command + "\n"); err != nil {
+	end, err := t.typeTo(command + "\n")
+	if err != nil {
 		return "", -1, err
 	}
-	err = t.Wait(ctx, func(s *screen.Screen) bool {
+	err = t.wait(ctx, end, func(s *screen.Screen) bool {
 		b, ok := blocks.Last(s)
 		return ok && b.State == blocks.Input && !s.Alternate() && t.ended > before
 	})
