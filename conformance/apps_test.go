@@ -111,7 +111,7 @@ func TestApps(t *testing.T) {
 	// One container for all, as starting one takes long. Removing it ends the
 	// programs.
 	name := fmt.Sprintf("pinax-apps-%d", os.Getpid())
-	if out, err := exec.Command("docker", "run", "-d", "--rm", "--init", "--network=none", "--hostname=sample", "--name="+name, "pinax-apps", "sleep", "900").CombinedOutput(); err != nil {
+	if out, err := exec.Command("docker", "run", "-d", "--rm", "--init", "--network=none", "--hostname=sample", "--tmpfs=/home/tester/work:uid=1000,gid=1000,mode=755", "--name="+name, "pinax-apps", "sleep", "900").CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
 	t.Cleanup(func() {
@@ -119,6 +119,9 @@ func TestApps(t *testing.T) {
 			t.Errorf("the container %s is left: %v: %s", name, err, out)
 		}
 	})
+	if out, err := exec.Command("docker", "exec", name, "cp", "-a", "/home/tester/files/.", "/home/tester/work").CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
 	running := make(chan struct{}, 6)
 	for _, a := range apps {
 		t.Run(a.name, func(t *testing.T) {

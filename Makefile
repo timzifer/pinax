@@ -2,7 +2,7 @@
 FUZZTIME ?= 10s
 GHOSTTY_IMAGE := pinax-oracle-ghostty:1.4.0
 
-.PHONY: check test wasm fuzz bench oracle corpus xterm esctest conformance generate
+.PHONY: check test wasm fuzz bench oracle corpus xterm esctest conformance compare generate
 
 check: test wasm conformance ## all that must pass before a merge
 
@@ -49,7 +49,9 @@ esctest: ## run esctest2 with pinax as the terminal
 	docker build -t pinax-esctest -f conformance/esctest/Dockerfile .
 	conformance/esctest/run.sh conformance/out
 
-conformance: oracle
+conformance: oracle compare
+
+compare: ## conformance with containers that are already built
 	cd conformance && go vet ./... && PINAX_FUZZTIME=$(FUZZTIME) go test -count=1 ./...
 	mkdir -p conformance/out && cd export/pdf && go test -count=1 . -run TestSession -out "$(CURDIR)/conformance/out/session.pdf"
 	docker run --rm -v "$(CURDIR)/conformance/out:/w" pinax-pdf qpdf --check session.pdf
