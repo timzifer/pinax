@@ -114,7 +114,11 @@ func TestApps(t *testing.T) {
 	if out, err := exec.Command("docker", "run", "-d", "--rm", "--init", "--network=none", "--hostname=sample", "--name="+name, "pinax-apps", "sleep", "900").CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
-	t.Cleanup(func() { exec.Command("docker", "rm", "-f", name).Run() })
+	t.Cleanup(func() {
+		if out, err := exec.Command("docker", "rm", "-f", name).CombinedOutput(); err != nil {
+			t.Errorf("the container %s is left: %v: %s", name, err, out)
+		}
+	})
 	running := make(chan struct{}, 6)
 	for _, a := range apps {
 		t.Run(a.name, func(t *testing.T) {
