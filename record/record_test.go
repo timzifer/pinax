@@ -156,6 +156,70 @@ func TestPlay(t *testing.T) {
 	}
 }
 
+// Between two outputs there may be a snapshot, which Next passes over.
+func TestSeekToSnapshot(t *testing.T) {
+	for name, o := range map[string]screen.Options{"table": {Cols: 10, Rows: 2}, "decisions": {Cols: 10, Rows: 2, Policy: odd{}}} {
+		t.Run(name, func(t *testing.T) {
+			var out bytes.Buffer
+			now := time.Duration(0)
+			// Every call of the clock is a second: "A" at 1, a snapshot at 2, "B" later.
+			clock := func() time.Duration { now += time.Second; return now }
+			r, err := record.New(&out, o, record.Options{Keyframe: 1, Clock: clock})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, s := range []string{"A\x1b[c", "B\x1b[c", "C\x1b[c"} {
+				if _, err := r.Write([]byte(s)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := r.Close(); err != nil {
+				t.Fatal(err)
+			}
+
+			// The reference: what Next says about the times.
+			p := open(t, out.Bytes(), record.PlayOptions{})
+			end := p.Duration()
+			want := map[time.Duration]string{}
+			text, at := p.Screen().Text(), time.Duration(0)
+			for {
+				next, more := p.NextTime()
+				e, err := p.Next()
+				if more != (err == nil) {
+					t.Fatalf("NextTime says %v, Next %v", more, err)
+				}
+				if err != nil {
+					break
+				}
+				if e.Time != next {
+					t.Errorf("NextTime says %v, but the event is at %v", next, e.Time)
+				}
+				for ; at < e.Time; at += time.Second {
+					want[at] = text
+				}
+				text = p.Screen().Text()
+			}
+			for ; at <= end; at += time.Second {
+				want[at] = text
+			}
+
+			for from := time.Duration(0); from <= end; from += time.Second {
+				for to := time.Duration(0); to <= end; to += time.Second {
+					p := open(t, out.Bytes(), record.PlayOptions{})
+					for _, at := range []time.Duration{from, to} {
+						if err := p.Seek(at); err != nil {
+							t.Fatal(err)
+						}
+						if got := p.Screen().Text(); got != want[at] || p.Time() > at {
+							t.Errorf("from %v to %v: %q at %v, want %q", from, to, got, p.Time(), want[at])
+						}
+					}
+				}
+			}
+		})
+	}
+}
+
 func TestDamaged(t *testing.T) {
 	so := screen.Options{Cols: 40, Rows: 10}
 	rec, _, _ := session(t, "../conformance/corpus/testdata/less.vt", 3, so, record.Options{Keyframe: 3000})
