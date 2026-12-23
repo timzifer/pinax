@@ -29,7 +29,7 @@ func (l *logger) print(s string) {
 	l.b.WriteString(s)
 }
 func (l *logger) Text(b []byte)            { l.print(string(b)) }
-func (l *logger) Rune(r rune)              { l.print(string(r)) }
+func (l *logger) Runes(r []rune)           { l.print(string(r)) }
 func (l *logger) Control(c byte)           { l.event("ctl %02x", c) }
 func (l *logger) Esc(inter []byte, f byte) { l.event("esc %s%c", inter, f) }
 func (l *logger) CSI(s *Sequence)          { l.event("csi %q %v %b %c", s.Inter, s.Params, s.Colons, s.Final) }
@@ -140,7 +140,7 @@ func FuzzChunks(f *testing.F) {
 type discard struct{ n int }
 
 func (d *discard) Text(b []byte)    { d.n += len(b) }
-func (d *discard) Rune(rune)        { d.n++ }
+func (d *discard) Runes(r []rune)   { d.n += len(r) }
 func (d *discard) Control(byte)     { d.n++ }
 func (d *discard) Esc([]byte, byte) { d.n++ }
 func (d *discard) CSI(s *Sequence)  { d.n++ }

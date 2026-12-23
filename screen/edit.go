@@ -37,11 +37,19 @@ func (s *Screen) cut(r *row, x int) {
 func (s *Screen) fill(r *row, lo, hi int, c Cell) {
 	s.split(r, lo)
 	s.split(r, hi)
-	cells := r.cells[lo:hi]
+	paint(r.cells[lo:hi], c)
+	r.damage(lo, hi)
+}
+
+// paint sets all cells to c.
+func paint(cells []Cell, c Cell) {
+	if c == (Cell{}) {
+		clear(cells)
+		return
+	}
 	for i := range cells {
 		cells[i] = c
 	}
-	r.damage(lo, hi)
 }
 
 // erase clears columns lo to hi-1 of row y. With selective set, or after SPA,
@@ -157,8 +165,67 @@ func (s *Screen) unspace(y, x int) {
 	}
 }
 
-// print writes one character at the cursor.
-func (s *Screen) print(c rune) {
+// simpleWidth returns the width of characters that never join the one before them,
+// unless that is a prepended mark, and are neither pictures nor consonants of a
+// script with conjuncts. It returns 0 for characters it does not know as such.
+func simpleWidth(c rune) int {
+	switch {
+	case c >= 0x4E00 && c <= 0x9FFF, c >= 0x3041 && c <= 0x3096, c >= 0x30A1 && c <= 0x30FF,
+		c >= 0x3000 && c <= 0x3029, c >= 0x3400 && c <= 0x4DBF, c >= 0xFF01 && c <= 0xFF60:
+		return 2
+	case c >= 0x2500 && c <= 0x259F, c >= 0x2800 && c <= 0x28FF, c >= 0xC0 && c <= 0x2FF, c >= 0x400 && c <= 0x482:
+		return 1
+	}
+	return 0
+}
+
+// runes prints characters from U+00A0 up. It does the same as print for each of
+// them, but writes simple ones of one width together.
+func (s *Screen) runes(run []rune) {
+	g := s.g
+	clusters, wraps, insert := s.modes.has(modeClusters), s.modes.has(modeWrap), s.modes.has(modeInsert)
+	joins := clusters // whether the next character may belong to the one before
+	for len(run) > 0 {
+		width := simpleWidth(run[0])
+		limit := s.limit()
+		if width == 0 || joins || insert || g.pending || g.sets.single != 0 || limit-g.x < width {
+			printed := s.print(run[0])
+			// Without wrapping, join may look at what is under the cursor.
+			joins = clusters && (width == 0 || !printed || !wraps)
+			run = run[1:]
+			continue
+		}
+		n, most := 1, min(len(run), (limit-g.x)/width)
+		for n < most && simpleWidth(run[n]) == width {
+			n++
+		}
+		s.setPen()
+		r := &g.rows[g.y]
+		end := g.x + n*width
+		s.split(r, g.x)
+		s.split(r, end)
+		cells := r.cells[g.x:end]
+		if width == 2 {
+			tail := makeCell(0, WideTail, s.penID)
+			for i, c := range run[:n] {
+				pair := cells[2*i : 2*i+2]
+				pair[0], pair[1] = makeCell(uint32(c), WideHead, s.penID), tail
+			}
+		} else {
+			for i, c := range run[:n] {
+				cells[i] = makeCell(uint32(c), Narrow, s.penID)
+			}
+		}
+		r.damage(g.x, end)
+		s.last = run[n-1]
+		run = run[n:]
+		s.advance(n*width, limit)
+	}
+}
+
+// print writes one character at the cursor. It reports whether the character got
+// a cell of its own, and not a part in the one before or none at all.
+func (s *Screen) print(c rune) bool {
 	g := s.g
 	set := g.sets.g[g.sets.gl]
 	if g.sets.single != 0 {
@@ -169,14 +236,14 @@ func (s *Screen) print(c rune) {
 	if c > 0xFF {
 		clusters := s.modes.has(modeClusters)
 		if clusters && s.join(c) {
-			return
+			return false
 		}
 		width = uni.Width(c)
 		if width == 0 {
 			if !clusters {
 				s.combine(c)
 			}
-			return
+			return false
 		}
 	}
 	s.last = c
@@ -195,11 +262,11 @@ func (s *Screen) print(c rune) {
 			s.setPen()
 			s.fill(&g.rows[g.y], g.x, g.x+1, makeCell(0, Narrow, s.penID))
 			s.advance(1, limit)
-			return
+			return false
 		}
 		if g.x == limit-1 {
 			if !s.modes.has(modeWrap) {
-				return
+				return false
 			}
 			s.setPen()
 			w := Narrow
@@ -223,6 +290,7 @@ func (s *Screen) print(c rune) {
 		r.cells[g.x] = makeCell(uint32(set.translate(c)), Narrow, s.penID)
 	}
 	s.advance(width, limit)
+	return true
 }
 
 func (c charset) translate(r rune) rune {
@@ -256,11 +324,28 @@ func (s *Screen) scroll(top, bottom, n int, keep bool) {
 		if n > 0 && keep && top == 0 && s.g == &s.primary {
 			s.save(n)
 		}
+		if n > 0 && keep && height == s.rows {
+			for range n {
+				r := s.g.turn()
+				paint(r.cells, b)
+				r.wrapped = false
+			}
+			s.g.moved = true
+			return
+		}
 		k := n
 		if n < 0 {
 			k += height
 		}
-		if k != height {
+		if n == 1 {
+			first := rows[0]
+			copy(rows, rows[1:])
+			rows[height-1] = first
+		} else if n == -1 {
+			last := rows[height-1]
+			copy(rows[1:], rows)
+			rows[0] = last
+		} else if k != height {
 			// Rotate by reversing, which needs no memory.
 			slices.Reverse(rows[:k])
 			slices.Reverse(rows[k:])
@@ -271,10 +356,7 @@ func (s *Screen) scroll(top, bottom, n int, keep bool) {
 			free = rows[:-n]
 		}
 		for i := range free {
-			cells := free[i].cells
-			for j := range cells {
-				cells[j] = b
-			}
+			paint(free[i].cells, b)
 			free[i].wrapped = false
 		}
 		for i := range rows {
@@ -312,6 +394,20 @@ func (s *Screen) scroll(top, bottom, n int, keep bool) {
 	for i := range free {
 		s.fill(&free[i], lo, hi, b)
 	}
+}
+
+// turn makes the first row the last one, and returns it.
+func (g *grid) turn() *row {
+	n := len(g.rows)
+	if cap(g.rows) == n {
+		if len(g.ring) < 2*n {
+			g.ring = make([]row, n+max(n, 64))
+		}
+		copy(g.ring, g.rows)
+		g.rows = g.ring[:n]
+	}
+	g.rows = append(g.rows, g.rows[0])[1:]
+	return &g.rows[n-1]
 }
 
 func (s *Screen) inMargins() bool { return s.g.x >= s.left && s.g.x <= s.right }

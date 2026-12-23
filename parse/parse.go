@@ -7,7 +7,7 @@
 // becomes U+FFFD, and string sequences are collected up to a fixed budget.
 //
 // How the input is cut into Write calls never changes what is reported, except
-// that one run of text may arrive as several Text calls.
+// that one run of text may arrive as several Text or Runes calls.
 package parse
 
 import (
@@ -32,8 +32,8 @@ const (
 type Handler interface {
 	// Text reports a run of printable ASCII, 0x20 to 0x7E.
 	Text(run []byte)
-	// Rune reports one code point from U+00A0 up.
-	Rune(r rune)
+	// Runes reports a run of code points from U+00A0 up.
+	Runes(run []rune)
 	// Control reports a C0 control character.
 	Control(c byte)
 	// Esc reports an escape sequence without parameters.
@@ -127,8 +127,9 @@ type Parser struct {
 	acc     uint32
 	colons  uint32
 
-	utf  [utf8.UTFMax]byte
-	nutf int
+	utf   [utf8.UTFMax]byte
+	nutf  int
+	runes [64]rune
 
 	maxString int
 	str       String
@@ -206,6 +207,12 @@ func (p *Parser) ground(b []byte) int {
 			p.h.Text(b[i : i+n])
 			i += n
 		case c == 0x1B:
+			if i+1 < len(b) && b[i+1] == '[' {
+				if n := p.wholeCSI(b[i+2:]); n > 0 {
+					i += 2 + n
+					continue
+				}
+			}
 			p.enter(escape)
 			return i + 1
 		case c < 0x20:
@@ -214,20 +221,90 @@ func (p *Parser) ground(b []byte) int {
 		case c == 0x7F:
 			i++ // DEL is ignored, as in xterm
 		default:
-			r, n := utf8.DecodeRune(b[i:])
-			if r == utf8.RuneError && n == 1 {
-				if !utf8.FullRune(b[i:]) {
-					// The rest of b is the start of a character.
-					p.nutf = copy(p.utf[:], b[i:])
-					return len(b)
-				}
-				n = badPrefix(b[i:])
-			}
-			p.rune(r)
-			i += n
+			i += p.runeRun(b[i:])
 		}
 	}
 	return i
+}
+
+// runeRun consumes characters that are not ASCII, of which there is at least
+// one, and returns the bytes used.
+func (p *Parser) runeRun(b []byte) int {
+	i, n := 0, 0
+	for i < len(b) && b[i] >= 0x80 && n < len(p.runes) {
+		var r rune
+		c := b[i]
+		if c >= 0xE1 && c != 0xED && c < 0xF0 && i+2 < len(b) && b[i+1]&0xC0 == 0x80 && b[i+2]&0xC0 == 0x80 {
+			// Most characters of three bytes, without the lead bytes for which
+			// not every second byte is valid.
+			r = rune(c&0x0F)<<12 | rune(b[i+1]&0x3F)<<6 | rune(b[i+2]&0x3F)
+			i += 3
+		} else {
+			var size int
+			r, size = utf8.DecodeRune(b[i:])
+			if r == utf8.RuneError && size == 1 {
+				if !utf8.FullRune(b[i:]) {
+					// The rest of b is the start of a character.
+					p.nutf = copy(p.utf[:], b[i:])
+					i = len(b)
+					break
+				}
+				size = badPrefix(b[i:])
+			}
+			i += size
+		}
+		if r >= 0xA0 { // C1 controls encoded as UTF-8 are ignored, as in Ghostty
+			p.runes[n] = r
+			n++
+		}
+	}
+	if n > 0 {
+		p.h.Runes(p.runes[:n])
+	}
+	return i
+}
+
+// wholeCSI reports the control sequence whose part after CSI starts b, and
+// returns its length. It returns 0 if the sequence is not complete or has
+// anything but parameters; it is then left to step, which gives the same result
+// for every sequence.
+func (p *Parser) wholeCSI(b []byte) int {
+	i, inter := 0, 0
+	if len(b) > 0 && b[0] >= 0x3C && b[0] < 0x40 {
+		p.inter[0] = b[0]
+		i, inter = 1, 1
+	}
+	var acc, colons uint32
+	n, digits := 0, false
+	for ; i < len(b); i++ {
+		c := b[i]
+		switch {
+		case c-'0' < 10:
+			acc = min(acc*10+uint32(c-'0'), 0xFFFF)
+			digits = true
+		case c == ';' || c == ':' && i > 0:
+			if n < MaxParams {
+				if c == ':' {
+					colons |= 1 << n
+				}
+				p.params[n] = uint16(acc)
+				n++
+			}
+			acc = 0
+			digits = true // an omitted parameter counts
+		case c >= 0x40 && c < 0x7F:
+			if digits && n < MaxParams {
+				p.params[n] = uint16(acc)
+				n++
+			}
+			p.seq = Sequence{Inter: p.inter[:inter], Params: p.params[:n], Colons: colons, Final: c}
+			p.h.CSI(&p.seq)
+			return i + 1
+		default:
+			return 0
+		}
+	}
+	return 0
 }
 
 // continueRune adds bytes to a character split between two writes.
@@ -272,7 +349,8 @@ func (p *Parser) rune(r rune) {
 	if r < 0xA0 {
 		return // C1 controls encoded as UTF-8 are ignored, as in Ghostty
 	}
-	p.h.Rune(r)
+	p.runes[0] = r
+	p.h.Runes(p.runes[:1])
 }
 
 func (p *Parser) clear() {
