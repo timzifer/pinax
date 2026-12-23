@@ -125,6 +125,7 @@ Effort: low to medium.
 | input: keys (legacy, xterm modifyOtherKeys, kitty keyboard protocol), mouse (1000/1002/1003/1006), bracketed paste, focus | `pinax/input` | new |
 | recording, replay, snapshots, digests | `pinax/record` | new |
 | semantic blocks, expect API | `pinax/blocks`, `pinax/expect` | new |
+| tests of terminal programs with golden files; Bubble Tea in a module of its own | `pinax/tuitest`, `pinax/tuitest/bubble` | new |
 | Unicode: grapheme clusters, cell width, generated tables | `pinax/uni` | new, generated from the Unicode Character Database; `rivo/uniseg` (as lux uses it) as test oracle only |
 | text: font loading, fallback chain, glyph atlas, colour emoji, optional shaping | `pinax/text` | new, after the example of lux; see section 5 |
 | renderer: cells to pixels in bands, cursor, selection, damage-driven redraw | `pinax/render` | new, on stilus |

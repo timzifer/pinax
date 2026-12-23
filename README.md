@@ -64,6 +64,26 @@ output, exit, err := t.Run(ctx, "go test ./...")
 This needs a shell that marks its prompts with OSC 133: fish does by itself, bash and zsh with a
 [few lines](conformance/shells). `expect` also drives full-screen programs, with `Type`, `Press` and `WaitText`.
 
+## Tests of terminal programs
+
+`tuitest` types, clicks, and compares the screen with golden files: a text for the review, with all styles, and a
+picture. It needs no terminal, display or browser. Bubble Tea models run in it as they are:
+
+```go
+func TestForm(t *testing.T) {
+	term := bubble.Run(t, newForm(), bubble.Options{Options: tuitest.Options{Cols: 60, Rows: 20}})
+	term.WaitText("Name:")
+	term.Type("Ada\n")
+	term.ClickText("Save")
+	term.Golden("saved") // waits until the screen is as in testdata/saved.txt and saved.png
+}
+```
+
+`PINAX_UPDATE=1 go test ./...` writes the golden files. Any other program runs in a PTY, such as one of
+`github.com/creack/pty`, with `tuitest.New(t, pty, tuitest.Options{})`. If a test fails, it shows the lines that differ
+and keeps a recording to watch in the viewer. `tuitest/bubble` is a module of its own, so that nothing else depends on
+Bubble Tea.
+
 ## Another width
 
 ```go
@@ -123,7 +143,7 @@ A frame of 1920×1080 pixels full of text, at 16 pixels per em, on an Apple M5:
 |---|---|
 | libghostty-vt 1.4.0, random output | equal but for [documented cases](docs/deviations.md), in 5.8 million inputs |
 | libghostty-vt 1.4.0, random keys, mouse events and pasted text in random modes | equal but for documented cases |
-| libghostty-vt 1.4.0, recordings of vim, less, htop, nano, mc, tmux and vttest | equal at 20 points of each, and with changes of the size at random points |
+| libghostty-vt 1.4.0, recordings of vim, less, htop, nano, mc, tmux, vttest and a Bubble Tea program | equal at 20 points of each, and with changes of the size at random points |
 | libghostty-vt 1.4.0, width of every character of Unicode 18, alone and in clusters | equal |
 | xterm 398, 80 probes | equal but for 5 documented cases |
 | esctest2 | 525 of 640 pass, 43 are known bugs of xterm, 72 fail ([why](docs/deviations.md#esctest2)) |
