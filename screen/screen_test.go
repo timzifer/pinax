@@ -3,10 +3,13 @@ package screen
 import (
 	"bytes"
 	"fmt"
+	"math/rand/v2"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/timzifer/pinax/policy"
+	"github.com/timzifer/pinax/uni"
 )
 
 func write(cols, rows int, in string) *Screen {
@@ -326,5 +329,91 @@ func TestDeleteOutsideMargins(t *testing.T) {
 	s := write(12, 3, "\x1b[?69h\x1b[4;7s\x1b[10Gabc\x1b[Px")
 	if x, y := s.Cursor().X, s.Cursor().Y; x != 4 || y != 1 {
 		t.Errorf("cursor at %d,%d", x, y)
+	}
+}
+
+// Simple characters are printed without a look at what is before them.
+func TestSimpleWidth(t *testing.T) {
+	n := 0
+	for c := rune(0); c <= utf8.MaxRune; c++ {
+		w := simpleWidth(c)
+		if w == 0 {
+			continue
+		}
+		n++
+		if w != uni.Width(c) {
+			t.Errorf("%U has the width %d, not %d", c, uni.Width(c), w)
+		}
+		// Clusters that wait for something to come after them.
+		for _, before := range []string{"a", "世", string(c), "👩\u200d", "🇩", "\u0915\u094d", "\u1100", "\u1161", "각"} {
+			var b uni.Boundary
+			rs := []rune(before)
+			for i := range rs[1:] {
+				b.Joins(rs[i], rs[i+1])
+			}
+			if b.Joins(rs[len(rs)-1], c) {
+				t.Errorf("%U joins %q", c, before)
+			}
+		}
+	}
+	if n < 20000 {
+		t.Error("only", n)
+	}
+}
+
+// Runs of characters give the same as single ones, which do not take the short
+// ways of the parser and of runes.
+func TestRunsAsSingle(t *testing.T) {
+	parts := []string{
+		"世", "界", "─", "│", "é", "ж", "a", "bc", " ", "\u0301", "\u0600", "👩\u200d👧", "\ufe0f", "\u3099", "각", "\u0085", "\xe4\xb8", "\xff",
+		"\r\n", "\x1b[3G", "\x1b[2;3H", "\x1b[1;31m", "\x1b[m", "\x1b[48:5:3m", "\x1b[4h", "\x1b[4l", "\x1b[?7l", "\x1b[?7h", "\x1b[?2027h", "\x1b[?2027l",
+		"\x1b[?69h", "\x1b[2;6s", "\x1b[s", "\x1b[2;3r", "\x1b[r", "\x1b[S", "\x1b[T", "\x1b[2S", "\x1bM", "\x1b[L", "\x1b[M", "\x1bN", "\x1b(0", "\x1b(B", "\x1b[2b",
+		"\x1b[?1049h", "\x1b[?1049l", "\x1b[2 q", "\x1b[1\n;2H", "\x1b[>4;2m", "\x1b[K", "\x1b[2J",
+	}
+	same := func(opt Options, in []byte) {
+		t.Helper()
+		a, b := New(opt), New(opt)
+		a.Write(in)
+		for i := range in {
+			b.Write(in[i : i+1])
+		}
+		if !bytes.Equal(a.AppendSnapshot(nil), b.AppendSnapshot(nil)) {
+			t.Fatalf("%dx%d: %q", opt.Cols, opt.Rows, in)
+		}
+	}
+	// The cluster takes in all that follows, but has no room for it.
+	same(Options{Cols: 9, Rows: 2, Budgets: Budgets{Clusters: 1}}, []byte("\x1b[?2027h\u0600世世世"))
+	r := rand.New(rand.NewPCG(1, 2))
+	for range 20000 {
+		var in []byte
+		for range 1 + r.IntN(40) {
+			in = append(in, strings.Repeat(parts[r.IntN(len(parts))], 1+r.IntN(4))...)
+		}
+		same(Options{Cols: 1 + r.IntN(12), Rows: 1 + r.IntN(5), Budgets: Budgets{Styles: 8, Clusters: 8, Scrollback: 2048}}, in)
+	}
+}
+
+// What Damage leaves out must be as it was.
+func TestDamageOfScrolling(t *testing.T) {
+	r := rand.New(rand.NewPCG(3, 4))
+	parts := []string{"abc", "\r\n", "\n", "世界", "\x1b[2;4r", "\x1b[r", "\x1b[S", "\x1b[3S", "\x1b[2T", "\x1bM", "\x1b[L", "\x1b[2M", "\x1b[H", "\x1b[5H", "\x1b[44m", "\x1b[K"}
+	s := New(Options{Cols: 7, Rows: 5})
+	for range 20000 {
+		var old [5][]Cell
+		for y := range old {
+			old[y] = append(old[y], s.Row(y)...)
+		}
+		s.ClearDamage()
+		for range 1 + r.IntN(3) {
+			s.Write([]byte(parts[r.IntN(len(parts))]))
+		}
+		for y := range old {
+			lo, hi := s.Damage(y)
+			for x, c := range s.Row(y) {
+				if c != old[y][x] && (x < lo || x >= hi) {
+					t.Fatalf("%d,%d changed outside of %d to %d", y, x, lo, hi)
+				}
+			}
+		}
 	}
 }

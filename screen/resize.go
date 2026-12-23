@@ -175,6 +175,33 @@ func (f *flow) put(c Cell) {
 	}
 }
 
+// copy is put for as many of the cells as fit into the row and need no care, and
+// returns their number. It may be 0.
+func (f *flow) copy(cells []Cell) int {
+	if len(f.cells) == 1 || len(cells) == 0 || cells[0].Wide() == WideSpacer {
+		return 0
+	}
+	if f.full {
+		f.next(true)
+	}
+	to := f.cells[f.x:]
+	n := min(len(cells), len(to))
+	for i, c := range cells[:n] {
+		if c.Wide() == WideSpacer {
+			n = i
+			break
+		}
+	}
+	if n == len(to) && cells[n-1].Wide() == WideHead {
+		n-- // its other half does not fit
+	}
+	copy(to, cells[:n])
+	if f.x += n; f.x == len(f.cells) {
+		f.x, f.full = f.x-1, true
+	}
+	return n
+}
+
 // reflow wraps the lines of the primary screen and the scrollback to a new
 // width. As in Ghostty, as many rows stay free below the cursor as there would
 // be if it was in row y.
@@ -238,7 +265,27 @@ func (s *Screen) reflow(cols, y int) {
 		for ; f.lines > 0; f.lines-- {
 			f.next(false)
 		}
-		for x := range n {
+		for x := 0; x < n; x++ {
+			// Up to the next position to follow, cells go together.
+			stop := min(n, len(cells))
+			if len(shell) > 0 && shell[0].Pos.Row == base+y {
+				stop = min(stop, shell[0].Pos.Col)
+			}
+			for _, m := range marks {
+				if m.y == y && m.x >= x {
+					stop = min(stop, m.x)
+				}
+			}
+			for x < stop {
+				k := f.copy(cells[x:stop])
+				if k == 0 {
+					break
+				}
+				x += k
+			}
+			if x == n {
+				break
+			}
 			var c Cell
 			if x < len(cells) {
 				c = cells[x]

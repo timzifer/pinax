@@ -17,8 +17,8 @@ const version = "pinax"
 // of parse.Handler out of the API of Screen.
 type vt Screen
 
-func (v *vt) Text(run []byte) { (*Screen)(v).text(run) }
-func (v *vt) Rune(r rune)     { (*Screen)(v).print(r) }
+func (v *vt) Text(run []byte)  { (*Screen)(v).text(run) }
+func (v *vt) Runes(run []rune) { (*Screen)(v).runes(run) }
 
 func (v *vt) Control(c byte) {
 	s := (*Screen)(v)

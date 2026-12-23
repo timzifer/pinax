@@ -148,7 +148,12 @@ type savedCursor struct {
 
 // grid is one of the two screens.
 type grid struct {
-	rows    []row
+	rows []row
+	// ring is a longer array in which rows moves down when the whole screen
+	// scrolls, so that the other rows stay where they are. See turn.
+	ring []row
+	// moved is set if every row has changed since ClearDamage.
+	moved   bool
 	x, y    int
 	pending bool // the next character wraps first
 	pen     Style
@@ -180,6 +185,8 @@ type Cursor struct {
 	Shape   CursorShape
 	Blink   bool
 }
+
+const recentBits = 8
 
 // A Screen is the state of a terminal.
 type Screen struct {
@@ -214,6 +221,7 @@ type Screen struct {
 	// are valid if penOK is set.
 	penID, blankID uint32
 	penOK          bool
+	recent         [1 << recentBits]uint32 // indices of styles, by hash
 
 	buf []byte
 }
@@ -332,12 +340,16 @@ func (s *Screen) Directory() string { return string(s.dir) }
 // While Held reports true, the program is in the middle of an update, and a
 // renderer should keep showing the last frame.
 func (s *Screen) Damage(y int) (lo, hi int) {
+	if s.g.moved {
+		return 0, s.cols
+	}
 	r := &s.g.rows[y]
 	return r.lo, min(r.hi, s.cols)
 }
 
 // ClearDamage marks everything as drawn.
 func (s *Screen) ClearDamage() {
+	s.g.moved = false
 	for i := range s.g.rows {
 		s.g.rows[i].lo, s.g.rows[i].hi = 0, 0
 	}
@@ -346,11 +358,7 @@ func (s *Screen) ClearDamage() {
 // Held reports whether synchronized output (mode 2026) is on.
 func (s *Screen) Held() bool { return s.modes.has(modeSync) }
 
-func (s *Screen) damageAll() {
-	for i := range s.g.rows {
-		s.g.rows[i].lo, s.g.rows[i].hi = 0, s.cols
-	}
-}
+func (s *Screen) damageAll() { s.g.moved = true }
 
 func (s *Screen) resetMargins() {
 	s.top, s.bottom, s.left, s.right = 0, s.rows-1, 0, s.cols-1
@@ -364,7 +372,7 @@ func (s *Screen) reset() {
 			clear(rows[i].cells)
 			rows[i].wrapped = false
 		}
-		*g = grid{rows: rows}
+		*g = grid{rows: rows, ring: g.ring}
 	}
 	s.g = &s.primary
 	s.hist.clear()
@@ -395,9 +403,23 @@ func (s *Screen) setPen() {
 	if s.styles.full(2) {
 		s.collect()
 	}
-	s.penID = s.styles.put(s.g.pen)
-	s.blankID = s.styles.put(Style{Bg: s.g.pen.Bg})
+	s.penID = s.intern(s.g.pen)
+	s.blankID = s.intern(Style{Bg: s.g.pen.Bg})
 	s.penOK = true
+}
+
+// intern is styles.put with a shortcut for styles that were in use lately.
+func (s *Screen) intern(st Style) uint32 {
+	h := uint32(st.Fg) ^ uint32(st.Bg)*31 ^ uint32(st.UnderlineColor)*37 ^
+		uint32(st.Attr)<<8 ^ uint32(st.Underline)<<20 ^ st.link*41
+	recent := &s.recent[h*0x9E3779B1>>(32-recentBits)]
+	// Comparing with the table itself keeps old entries from doing any harm.
+	if i := *recent; int(i) < len(s.styles.vals) && s.styles.vals[i] == st {
+		return i
+	}
+	i := s.styles.put(st)
+	*recent = i
+	return i
 }
 
 // collect drops styles, clusters and links that no cell uses. If the tables are
