@@ -15,10 +15,10 @@ require (
 	github.com/go-opentype/fonts v0.12.0 // indirect
 	github.com/go-opentype/opentype v0.15.0 // indirect
 	github.com/go-simd/highway v0.0.13 // indirect
-	github.com/go-text/typesetting v0.3.5 // indirect
 	github.com/tannevaled/gobig2 v0.2.0 // indirect
+	github.com/timzifer/forma v0.0.0-20261223101153-d1e9a619d26f // indirect
+	github.com/timzifer/forma/raster v0.0.0-20261223101310-f8a920e1c9cf // indirect
 	github.com/timzifer/stilus v0.20.0 // indirect
-	golang.org/x/image v0.49.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 )
 

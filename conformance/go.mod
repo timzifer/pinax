@@ -8,9 +8,9 @@ require (
 )
 
 require (
-	github.com/go-text/typesetting v0.3.5 // indirect
+	github.com/timzifer/forma v0.0.0-20261223101153-d1e9a619d26f // indirect
+	github.com/timzifer/forma/raster v0.0.0-20261223101310-f8a920e1c9cf // indirect
 	github.com/timzifer/stilus v0.20.0 // indirect
-	golang.org/x/image v0.49.0 // indirect
 )
 
 replace github.com/timzifer/pinax => ../

@@ -178,8 +178,8 @@ numbers.
 
 ## 5. Text handling from lux
 
-> **Decided since:** `text` was written new, on go-text and stilus, and not taken from lux. It imports nothing else of
-> pinax, so lux could use it later. The rest of this section is the original plan.
+> **Decided since:** `text` was written new and not taken from lux. Way B came true as well: fonts and shaping are in
+> forma, which `text` uses since [0005](adr/0005-forma.md). The rest of this section is the original plan.
 
 lux (`internal/text`, about 5,100 lines, and `fonts`) already has what the renderer needs: a glyph atlas (bitmap
 and MSDF, keyed by glyph ID after GSUB, rasterized in the background), shaping through go-text/typesetting and sfnt,
@@ -211,7 +211,7 @@ rasterizes with stilus. Every cluster is shaped on its own; ligatures across cel
 |---|---|---|
 | standard library | | everywhere |
 | timzifer/stilus (MIT) | rasterizing, bands, compositing | `render`, `export` |
-| go-text/typesetting | font programs and shaping | `text` |
+| timzifer/forma (MIT) | font programs, shaping, coloured glyphs | `text` |
 | timzifer/cera (MIT) | PDF export through its editor and canvas; it brings its own dependencies (codecs, Brotli) | `export/pdf` only, a module of its own, so that other users do not depend on it |
 | libghostty-vt | differential oracle | tests only, cgo, build tag |
 
