@@ -79,6 +79,7 @@ type Player struct {
 	kind   Kind
 	delta  time.Duration
 	length int
+	err    error // of NextTime, for the next call
 }
 
 // key is the place of a snapshot.
@@ -154,7 +155,7 @@ func noEOF(err error) error {
 }
 
 func (p *Player) jump(at int64) {
-	p.at, p.ahead = at, false
+	p.at, p.ahead, p.err = at, false, nil
 	sec := io.NewSectionReader(p.r, at, max(p.size-at, 0))
 	if p.in == nil {
 		p.in = bufio.NewReaderSize(sec, 64<<10)
@@ -206,6 +207,9 @@ func (p *Player) head() (k Kind, dt time.Duration, n int, err error) {
 
 // peek reads the start of the next event and keeps it for Next.
 func (p *Player) peek() (err error) {
+	if p.err != nil {
+		return p.err
+	}
 	if !p.ahead {
 		p.kind, p.delta, p.length, err = p.head()
 		p.ahead = err == nil
@@ -384,10 +388,30 @@ func (p *Player) Duration() time.Duration { return p.end }
 
 // NextTime returns the time of the next event, and false at the end.
 func (p *Player) NextTime() (time.Duration, bool) {
-	if !p.ahead && p.at >= p.size || p.peek() != nil {
-		return 0, false
+	for p.ahead || p.at < p.size {
+		if p.peek() != nil {
+			return 0, false
+		}
+		if p.kind.public() {
+			return p.now + p.delta, true
+		}
+		// It is not what Next returns, and what that returns may be later.
+		if _, _, err := p.step(); err != nil {
+			p.err = err
+			return 0, false
+		}
 	}
-	return p.now + p.delta, true
+	return 0, false
+}
+
+// public reports whether Next returns events of this kind. Others are for the
+// Player only, or of a later version.
+func (k Kind) public() bool {
+	switch k {
+	case Output, Resize, Digest, Input, Mark:
+		return true
+	}
+	return false
 }
 
 // Truncated reports whether the recording ends in the middle of an event.
@@ -397,49 +421,52 @@ func (p *Player) Truncated() bool { return p.truncated }
 // ErrDigest, playing can go on.
 func (p *Player) Next() (Event, error) {
 	for {
-		if !p.ahead && p.at >= p.size {
-			return Event{}, io.EOF
+		if e, ok, err := p.step(); ok || err != nil {
+			return e, err
 		}
-		if err := p.peek(); err != nil {
-			return Event{}, noEOF(err)
-		}
-		k, dt, n := p.kind, p.delta, p.length
-		p.ahead = false
-		b, err := p.body(n)
-		if err != nil {
-			return Event{}, noEOF(err)
-		}
-		p.now += dt
-		e := Event{Kind: k, Time: p.now, Data: b}
-		switch k {
-		case Output:
-			p.s.Write(b)
-		case Resize:
-			cols, i := binary.Uvarint(b)
-			rows, j := binary.Uvarint(b[max(i, 0):])
-			if i <= 0 || j <= 0 || cols < 1 || rows < 1 || cols > screen.MaxSize || rows > screen.MaxSize {
-				return Event{}, ErrFormat
-			}
-			e.Cols, e.Rows = int(cols), int(rows)
-			if !p.fits(e.Cols, e.Rows) {
-				return Event{}, ErrLimit
-			}
-			p.s.Resize(e.Cols, e.Rows)
-		case Digest:
-			if d := p.s.Digest(); string(d[:]) != string(b) {
-				return e, ErrDigest
-			}
-		case decisions:
-			if p.told != nil {
-				p.told.made = append([]byte(nil), b...)
-			}
-			continue
-		case Input, Mark:
-		default:
-			continue // a snapshot, or something of a later version
-		}
-		return e, nil
 	}
+}
+
+// step plays the next event of any kind, and reports whether Next returns it.
+func (p *Player) step() (e Event, ok bool, err error) {
+	if !p.ahead && p.at >= p.size {
+		return Event{}, false, io.EOF
+	}
+	if err := p.peek(); err != nil {
+		return Event{}, false, noEOF(err)
+	}
+	k, dt, n := p.kind, p.delta, p.length
+	p.ahead = false
+	b, err := p.body(n)
+	if err != nil {
+		return Event{}, false, noEOF(err)
+	}
+	p.now += dt
+	e = Event{Kind: k, Time: p.now, Data: b}
+	switch k {
+	case Output:
+		p.s.Write(b)
+	case Resize:
+		cols, i := binary.Uvarint(b)
+		rows, j := binary.Uvarint(b[max(i, 0):])
+		if i <= 0 || j <= 0 || cols < 1 || rows < 1 || cols > screen.MaxSize || rows > screen.MaxSize {
+			return Event{}, false, ErrFormat
+		}
+		e.Cols, e.Rows = int(cols), int(rows)
+		if !p.fits(e.Cols, e.Rows) {
+			return Event{}, false, ErrLimit
+		}
+		p.s.Resize(e.Cols, e.Rows)
+	case Digest:
+		if d := p.s.Digest(); string(d[:]) != string(b) {
+			return e, true, ErrDigest
+		}
+	case decisions:
+		if p.told != nil {
+			p.told.made = append([]byte(nil), b...)
+		}
+	}
+	return e, k.public(), nil
 }
 
 // Seek goes to the state after all events up to time t. Effects on the way are
@@ -466,7 +493,8 @@ func (p *Player) Seek(t time.Duration) error {
 		if p.now+p.delta > t {
 			break
 		}
-		if _, err := p.Next(); err != nil && err != ErrDigest && err != io.EOF {
+		// Not Next, which goes on to an event that may be after t.
+		if _, _, err := p.step(); err != nil && err != ErrDigest {
 			return err
 		}
 	}
