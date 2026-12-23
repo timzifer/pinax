@@ -1,0 +1,11 @@
+20x8, cursor in row 5 column 0
+────────
+one more
+one more
+one more
+count
+******* 7
+
+
+
+────────

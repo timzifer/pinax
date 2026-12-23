@@ -1,0 +1,39 @@
+64x18, alternate screen, no cursor, title "pinax: Styles"
+────────
+ ╭───────╮╭──────╮╭────────╮
+ │ Table ││ Form ││ Styles │
+ ╰───────╯╰──────╯╰────────╯
+╔══════════════════════════════════════════════════════════════╗
+║  bold italic faint  reverse  strike underline curly link     ║
+║                                                              ║
+║                                                              ║
+║  ████████████████████████████████████████████████            ║
+║                                                              ║
+║  世界 😀 👍🏽 👩‍👩‍👧 🇩🇪 ❤️ é │ all of it in line                   ║
+║  ▁▂▃▄▅▆▇█ ⣀⣤⣶⣿ ▖▗▘▙ ░▒▓ ╭─╮ │ still in line                  ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+║                                                              ║
+╚══════════════════════════════════════════════════════════════╝
+ tab next • ↑/↓ move • ctrl+c quit  dark
+────────
+0: 1-17 fg=240; 18-27 fg=#7d56f4
+1: 1 fg=240; 9-10 fg=240; 17 fg=240; 18 fg=#7d56f4; 19 bg=#7d56f4; 20-25 bold fg=#fffdf5 bg=#7d56f4; 26 bg=#7d56f4; 27 fg=#7d56f4
+2: 1-17 fg=240; 18-27 fg=#7d56f4
+3: 0 fg=#ff5f87; 1 fg=#fe5f88; 2 fg=#fd5e8a; 3 fg=#fc5e8b; 4 fg=#fb5e8d; 5 fg=#fa5e8e; 6 fg=#f95e90; 7 fg=#f75d91; 8 fg=#f65d92; 9 fg=#f55d94; 10 fg=#f45d95; 11 fg=#f35d97; 12 fg=#f15d98; 13 fg=#f05c9a; 14 fg=#ef5c9b; 15 fg=#ee5c9c; 16 fg=#ec5c9e; 17 fg=#eb5c9f; 18 fg=#ea5ba1; 19 fg=#e95ba2; 20 fg=#e75ba3; 21 fg=#e65ba5; 22 fg=#e55ba6; 23 fg=#e35ba8; 24 fg=#e25aa9; 25 fg=#e15aab; 26 fg=#df5aac; 27 fg=#de5aad; 28 fg=#dc5aaf; 29 fg=#db5ab0; 30 fg=#da5ab2; 31 fg=#d859b3; 32 fg=#d759b4; 33 fg=#d559b6; 34 fg=#d459b7; 35 fg=#d259b9; 36 fg=#d159ba; 37 fg=#cf59bc; 38 fg=#ce58bd; 39 fg=#cc58be; 40 fg=#cb58c0; 41 fg=#c958c1; 42 fg=#c858c3; 43 fg=#c658c4; 44 fg=#c458c5; 45 fg=#c358c7; 46 fg=#c158c8; 47 fg=#bf58ca; 48 fg=#be57cb; 49 fg=#bc57cc; 50 fg=#ba57ce; 51 fg=#b857cf; 52 fg=#b757d1; 53 fg=#b557d2; 54 fg=#b357d4; 55 fg=#b157d5; 56 fg=#af57d6; 57 fg=#ad57d8; 58 fg=#ab57d9; 59 fg=#a957db; 60 fg=#a756dc; 61 fg=#a556de; 62 fg=#a356df; 63 fg=#a156e0
+4: 0 fg=#00d7d7; 3-6 bold; 8-13 italic; 15-19 faint; 21-29 inverse; 31-36 strikethrough; 38-46 underline; 48-52 curly-underline underline-color=#ff5f87; 54-57 link=https://example.com/; 63 fg=#9a56e5
+5: 0 fg=#0fd6d8; 63 fg=#9856e6
+6: 0 fg=#19d4d8; 3-4 bg=0; 5-6 bg=1; 7-8 bg=2; 9-10 bg=3; 11-12 bg=4; 13-14 bg=5; 15-16 bg=6; 17-18 bg=7; 19-20 bg=8; 21-22 bg=9; 23-24 bg=10; 25-26 bg=11; 27-28 bg=12; 29-30 bg=13; 31-32 bg=14; 33-34 bg=15; 63 fg=#9556e8
+7: 0 fg=#21d3d9; 3 fg=#ff0000; 4 fg=#fc2f00; 5 fg=#f84500; 6 fg=#f45500; 7 fg=#f06200; 8 fg=#ec6e00; 9 fg=#e77900; 10 fg=#e38300; 11 fg=#de8d00; 12 fg=#d89600; 13 fg=#d29f00; 14 fg=#cca700; 15 fg=#c5af00; 16 fg=#beb700; 17 fg=#b7bf00; 18 fg=#aec700; 19 fg=#a5ce00; 20 fg=#9bd500; 21 fg=#8fdd00; 22 fg=#82e400; 23 fg=#72eb00; 24 fg=#5ff200; 25 fg=#44f900; 26-27 fg=#00ff00; 28 fg=#35f62d; 29 fg=#4aed42; 30 fg=#58e351; 31 fg=#62da5e; 32 fg=#6ad16a; 33 fg=#71c774; 34 fg=#75be7e; 35 fg=#79b588; 36 fg=#7bab91; 37 fg=#7da29a; 38 fg=#7d98a2; 39 fg=#7d8faa; 40 fg=#7c85b2; 41 fg=#7a7bba; 42 fg=#7772c2; 43 fg=#7368ca; 44 fg=#6e5dd2; 45 fg=#6753d9; 46 fg=#5f48e1; 47 fg=#543ce9; 48 fg=#462ef0; 49 fg=#321df8; 50 fg=#0000ff; 63 fg=#9356e9
+8: 0 fg=#26d1d9; 63 fg=#9056ea
+9: 0 fg=#2bd0da; 63 fg=#8e56ec
+10: 0 fg=#30ceda; 63 fg=#8b56ed
+11: 0 fg=#34cdda; 63 fg=#8956ef
+12: 0 fg=#37cbdb; 63 fg=#8656f0
+13: 0 fg=#3bc9db; 63 fg=#8356f2
+14: 0 fg=#3ec8dc; 63 fg=#8056f3
+15: 0 fg=#41c6dc; 63 fg=#7d56f4
+16: 0 fg=#43c5dd; 1 fg=#46c3dd; 2 fg=#48c2dd; 3 fg=#4ac0de; 4 fg=#4dbfde; 5 fg=#4fbddf; 6 fg=#50bbdf; 7 fg=#52badf; 8 fg=#54b8e0; 9 fg=#56b7e0; 10 fg=#57b5e1; 11 fg=#59b4e1; 12 fg=#5bb2e1; 13 fg=#5cb0e2; 14 fg=#5dafe2; 15 fg=#5fade3; 16 fg=#60ace3; 17 fg=#61aae3; 18 fg=#62a9e4; 19 fg=#64a7e4; 20 fg=#65a5e5; 21 fg=#66a4e5; 22 fg=#67a2e5; 23 fg=#68a1e6; 24 fg=#699fe6; 25 fg=#6a9de6; 26 fg=#6b9ce7; 27 fg=#6c9ae7; 28 fg=#6d98e8; 29 fg=#6d97e8; 30 fg=#6e95e8; 31 fg=#6f94e9; 32 fg=#7092e9; 33 fg=#7090e9; 34 fg=#718fea; 35 fg=#728dea; 36 fg=#728beb; 37 fg=#738aeb; 38 fg=#7488eb; 39 fg=#7486ec; 40 fg=#7584ec; 41 fg=#7583ec; 42 fg=#7681ed; 43 fg=#767fed; 44 fg=#777eed; 45 fg=#777cee; 46 fg=#787aee; 47 fg=#7878ee; 48 fg=#7977ef; 49 fg=#7975ef; 50 fg=#7973ef; 51 fg=#7a71f0; 52 fg=#7a6ff0; 53 fg=#7a6df0; 54 fg=#7b6cf1; 55 fg=#7b6af1; 56 fg=#7b68f1; 57 fg=#7b66f2; 58 fg=#7c64f2; 59 fg=#7c62f2; 60 fg=#7c60f3; 61 fg=#7c5ef3; 62 fg=#7d5cf3; 63 fg=#7d5af4
+17: 1-3 fg=#626262; 5-8 fg=#4a4a4a; 10 fg=#3c3c3c; 12-14 fg=#626262; 16-19 fg=#4a4a4a; 21 fg=#3c3c3c; 23-28 fg=#626262; 30-33 fg=#4a4a4a

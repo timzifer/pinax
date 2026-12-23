@@ -10,6 +10,7 @@ test:
 	@test -z "$$(gofmt -l .)" || { gofmt -l .; exit 1; }
 	go vet ./... && go test -race ./...
 	cd export/pdf && go vet ./... && go test -race ./...
+	cd tuitest/bubble && go vet ./... && go test -race ./...
 
 wasm: ## the core builds for every kind of target
 	GOOS=js GOARCH=wasm go build ./...
@@ -36,6 +37,7 @@ oracle: ## build the containers the comparisons run in
 corpus: ## record the programs of the corpus again
 	docker build -t pinax-corpus conformance/corpus
 	docker run --rm --hostname sample -v "$(CURDIR)/conformance/corpus/testdata:/out" pinax-corpus
+	cd tuitest/bubble && go test . -run TestCorpus -corpus "$(CURDIR)/conformance/corpus/testdata/bubbletea.vt"
 	cd conformance && go test . -run TestCorpus -update
 
 xterm: ## look up again what a real xterm does with the cases

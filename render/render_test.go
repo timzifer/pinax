@@ -5,7 +5,6 @@ import (
 	"flag"
 	"fmt"
 	"image"
-	"image/png"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -13,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/timzifer/pinax/fonts"
+	"github.com/timzifer/pinax/internal/golden"
 	"github.com/timzifer/pinax/screen"
 	"github.com/timzifer/pinax/text"
 )
@@ -97,55 +97,10 @@ func TestGolden(t *testing.T) {
 	}
 }
 
-// compare allows for tiny differences, as processors round floats differently.
 func compare(t *testing.T, name string, got *image.RGBA) {
 	t.Helper()
-	file := "testdata/" + name + ".png"
-	if *update {
-		var b bytes.Buffer
-		if err := (&png.Encoder{CompressionLevel: png.BestCompression}).Encode(&b, got); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(file, b.Bytes(), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		return
-	}
-	f, err := os.Open(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	want, err := png.Decode(f)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want.Bounds() != got.Bounds() {
-		t.Fatalf("size %v, want %v", got.Bounds(), want.Bounds())
-	}
-	bad, worst := 0, 0
-	for y := range got.Rect.Dy() {
-		for x := range got.Rect.Dx() {
-			r, g, b, _ := want.At(x, y).RGBA()
-			p := got.Pix[got.PixOffset(x, y):]
-			d := 0
-			for i, w := range []uint32{r, g, b} {
-				e := int(w>>8) - int(p[i])
-				d = max(d, e, -e)
-			}
-			if d > 2 {
-				bad++
-			}
-			worst = max(worst, d)
-		}
-	}
-	if bad > 0 {
-		out := filepath.Join(os.TempDir(), "pinax-"+name+".png")
-		if f, err := os.Create(out); err == nil {
-			png.Encode(f, got)
-			f.Close()
-		}
-		t.Errorf("%d pixels differ by up to %d, see %s", bad, worst, out)
+	if err := golden.Picture("testdata/"+name+".png", got, *update); err != nil {
+		t.Error(err)
 	}
 }
 

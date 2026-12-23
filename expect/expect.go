@@ -13,6 +13,7 @@ import (
 	"io"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/timzifer/pinax/blocks"
 	"github.com/timzifer/pinax/input"
@@ -34,6 +35,7 @@ type Terminal struct {
 	changed chan struct{} // closed at the next change
 	err     error         // why there will be no further output
 	ended   int           // number of commands that have ended
+	mouse   input.Mouse
 
 	program io.ReadWriter
 	pending []byte        // input not yet written
@@ -165,6 +167,17 @@ func (t *Terminal) Paste(text string) error {
 	return t.send(func(b []byte, s input.State) []byte { return input.AppendPaste(b, text, s) })
 }
 
+// Mouse sends an event of the mouse, if the program asked for such events.
+func (t *Terminal) Mouse(e input.MouseEvent) error {
+	return t.send(func(b []byte, s input.State) []byte { return t.mouse.Append(b, e, s) })
+}
+
+// Focus tells the program that the terminal gained or lost the focus, if it
+// asked for that.
+func (t *Terminal) Focus(gained bool) error {
+	return t.send(func(b []byte, s input.State) []byte { return input.AppendFocus(b, gained, s) })
+}
+
 // Resize changes the size of the screen. The caller tells the PTY.
 func (t *Terminal) Resize(cols, rows int) {
 	t.mu.Lock()
@@ -210,6 +223,33 @@ func (t *Terminal) Wait(ctx context.Context, ok func(s *screen.Screen) bool) err
 		select {
 		case <-changed:
 		case <-ctx.Done():
+		}
+	}
+}
+
+// WaitQuiet waits until the program has written nothing for a time, or has
+// ended. That it is quiet does not mean that it is ready: if it is known what
+// the screen will show, Wait is better.
+func (t *Terminal) WaitQuiet(ctx context.Context, quiet time.Duration) error {
+	timer := time.NewTimer(quiet)
+	defer timer.Stop()
+	for {
+		t.mu.Lock()
+		changed, err, held := t.changed, t.err, t.s.Held()
+		t.mu.Unlock()
+		if err != nil {
+			return nil
+		}
+		select {
+		case <-changed:
+			timer.Reset(quiet)
+		case <-timer.C:
+			if !held {
+				return nil
+			}
+			timer.Reset(quiet)
+		case <-ctx.Done():
+			return fmt.Errorf("%w; the screen keeps changing and shows:\n%s", ctx.Err(), t.Text())
 		}
 	}
 }
