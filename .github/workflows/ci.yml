@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest, macos-15-intel]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -57,6 +57,27 @@ jobs:
       - name: go test (no race)
         run: go test ./...
         if: runner.os == 'Windows'
+
+  simd:
+    name: Vectors (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, macos-15-intel] # amd64, arm64, amd64
+    env:
+      GOEXPERIMENT: simd
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: go test
+        run: go vet ./vec && go test ./vec ./parse ./render
+      - name: cross-build
+        run: |
+          GOOS=js GOARCH=wasm go build ./...
+          GOOS=linux GOARCH=386 go build ./...
 
   modules:
     name: Submodules (export/pdf, tuitest/bubble)

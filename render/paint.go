@@ -7,6 +7,7 @@ import (
 
 	"github.com/timzifer/pinax/screen"
 	"github.com/timzifer/pinax/text"
+	"github.com/timzifer/pinax/vec"
 )
 
 // hline fills pixels x0 to x1-1 of a line.
@@ -93,42 +94,20 @@ func (r *Renderer) drawRow(dst *image.RGBA, y int) {
 func (r *Renderer) blend(dst *image.RGBA, area image.Rectangle, x int, g *text.Image, fg uint32) {
 	rect := g.Rect.Add(image.Pt(x, 0))
 	in := rect.Intersect(image.Rect(0, 0, area.Dx(), area.Dy()))
-	w := rect.Dx()
-	cr, cg, cb := fg&255, fg>>8&255, fg>>16&255
-	for y := in.Min.Y; y < in.Max.Y; y++ {
-		line := r.line(dst, area, y)[in.Min.X*4 : in.Max.X*4]
-		at := (y-rect.Min.Y)*w + in.Min.X - rect.Min.X
-		if g.Pix != nil {
-			src := g.Pix[at*4 : (at+in.Dx())*4]
-			for i := 0; i < len(src) && i < len(line); i += 4 {
-				rest := 255 - uint32(src[i+3])
-				for c := range 3 {
-					line[i+c] = uint8(min(uint32(src[i+c])+div255(uint32(line[i+c])*rest), 255))
-				}
-			}
-			continue
-		}
-		for i, a := range g.Alpha[at : at+in.Dx()] {
-			if a == 0 {
-				continue
-			}
-			p := line[i*4 : i*4+4 : i*4+4]
-			if a == 255 {
-				binary.LittleEndian.PutUint32(p, fg)
-				continue
-			}
-			t, rest := uint32(a), 255-uint32(a)
-			p[0] = uint8(div255(cr*t + uint32(p[0])*rest))
-			p[1] = uint8(div255(cg*t + uint32(p[1])*rest))
-			p[2] = uint8(div255(cb*t + uint32(p[2])*rest))
-		}
+	if in.Empty() {
+		return
 	}
-}
-
-// div255 divides by 255 and rounds.
-func div255(v uint32) uint32 {
-	v += 128
-	return (v + v>>8) >> 8
+	w := rect.Dx()
+	at := (in.Min.Y-rect.Min.Y)*w + in.Min.X - rect.Min.X
+	if g.Pix == nil {
+		o := dst.PixOffset(dst.Rect.Min.X+area.Min.X+in.Min.X, dst.Rect.Min.Y+area.Min.Y+in.Min.Y)
+		vec.Cover(dst.Pix[o:], dst.Stride, g.Alpha[at:], w, in.Dx(), in.Dy(), fg)
+		return
+	}
+	for y := in.Min.Y; y < in.Max.Y; y++ {
+		vec.Over(r.line(dst, area, y)[in.Min.X*4:in.Max.X*4], g.Pix[at*4:(at+in.Dx())*4])
+		at += w
+	}
 }
 
 func (r *Renderer) fill(dst *image.RGBA, area image.Rectangle, x0, y0, x1, y1 int, c uint32) {
