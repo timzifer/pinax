@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache-dependency-path: '**/go.sum'
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Files not formatted with gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: go vet and staticcheck in every module
+        run: |
+          go install honnef.co/go/tools/cmd/staticcheck@latest
+          for dir in . export/pdf tuitest/bubble conformance; do
+            echo "== $dir"
+            (cd "$dir" && go vet ./... && staticcheck ./...)
+          done
+
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: go test
+        run: go test -race ./...
+        if: runner.os != 'Windows'
+      - name: go test (no race)
+        run: go test ./...
+        if: runner.os == 'Windows'
+
+  modules:
+    name: Submodules (export/pdf, tuitest/bubble)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache-dependency-path: '**/go.sum'
+      - name: export/pdf
+        working-directory: export/pdf
+        run: go test -race ./...
+      - name: tuitest/bubble
+        working-directory: tuitest/bubble
+        run: go test -race ./...
+
+  cross:
+    name: Cross-build (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ['js/wasm', 'wasip1/wasm', 'windows/amd64', 'linux/386', 'linux/arm']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: go build ${{ matrix.target }}
+        run: |
+          export GOOS=${TARGET%/*} GOARCH=${TARGET#*/}
+          go build ./...
+        env:
+          CGO_ENABLED: '0'
+          TARGET: ${{ matrix.target }}

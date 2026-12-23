@@ -12,7 +12,7 @@ session holders belong to the programs that use it.
 | | less capable | more capable |
 |---|---|---|
 | **costly to integrate** | | libghostty-vt (Zig, cgo, a separate WebAssembly build), xterm.js (a browser and JavaScript) |
-| **cheap to integrate** | tuios/vt, charm x/vt, vt10x, govt and others: pure Go, incomplete, no guarantees on hostile input | **pinax** |
+| **cheap to integrate** | charm cvt, vt10x, govt and others: pure Go, with fewer features | tuios/vt: pure Go, with reflow, sixel and kitty graphics; **pinax** |
 
 Here "cost" means what a user pays to adopt it: cgo, a second toolchain, dependencies, allocations, memory.
 "Capability" means correctness, speed and features. pinax aims at the cheap, capable corner, the way cera does for
@@ -77,7 +77,7 @@ and asks a policy what to do with each class:
 | transfer, graphics | kitty graphics, sixel, iTerm2 file transfer | later: off by default |
 
 The policy is a small Go interface with a strict default. A program can supply a compiled policy module (for
-example a starc module, as yardpass uses for its policy), so the rules can be reviewed and signed like any other
+example a starc module), so the rules can be reviewed and signed like any other
 policy. Replies go only through an explicit reply sink, never straight back into the PTY.
 
 Effort: medium. What is new is a structured, reviewable policy instead of scattered settings.
@@ -112,9 +112,9 @@ Effort: low to medium.
 ## 3. Non-goals
 
 - A terminal application. pinax ships examples and a test viewer, not a product.
-- PTY handling, process control, session holding, transport. Those are the user's: yardpass, an app, a CI tool.
+- PTY handling, process control, session holding, transport. Those are the user's: a session holder, an app, a CI tool.
 - Image protocols (sixel, kitty graphics) in the first version.
-- Nothing specific to one user. Digests and the policy are general features, and yardpass is only the first user.
+- Nothing specific to one user. Digests and the policy are general features.
 
 ## 4. Architecture
 
@@ -243,17 +243,13 @@ Each further dependency needs a recorded decision in `docs/adr/`.
 | M5 | control-sequence policy, input encoding (kitty keyboard, mouse), reply sink | the default policy refuses every class of known escape-sequence attacks in the corpus |
 | M6 | semantic blocks, per-viewer reflow, GIF and PDF export, WebAssembly viewer example | a read-only viewer at 50 columns follows a 200-column session |
 
-## 9. First user: yardpass
+## 9. Typical use
 
-yardpass holds agent terminals on the host side, out of the agents' reach, and shows them in a web console and a
-native app. From pinax it uses:
+A program that holds terminal sessions and shows them elsewhere uses:
 
 - on the host: `parse`, `screen`, `policy`, `record`, with no rendering (state for reattach, screen text, query
   replies under a fixed policy, digests);
-- in clients: `render`, `input`, `blocks`, and per-viewer reflow for a phone;
-- around approvals: screen digests and recordings.
-
-pinax knows nothing about yardpass. Every feature it needs is phrased generally.
+- in clients: `render`, `input`, `blocks`, and per-viewer reflow for a phone.
 
 ## 10. Open questions
 

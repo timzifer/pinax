@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/timzifer/cera v0.15.0
 	github.com/timzifer/pinax v0.0.0
-	golang.org/x/text v0.42.0
+	golang.org/x/text v0.45.0
 )
 
 require (
@@ -18,8 +18,8 @@ require (
 	github.com/go-text/typesetting v0.3.5 // indirect
 	github.com/tannevaled/gobig2 v0.2.0 // indirect
 	github.com/timzifer/stilus v0.20.0 // indirect
-	golang.org/x/image v0.23.0 // indirect
-	golang.org/x/sys v0.44.0 // indirect
+	golang.org/x/image v0.49.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 )
 
 replace github.com/timzifer/pinax => ../../

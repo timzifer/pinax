@@ -109,3 +109,59 @@ func TestReplies(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// deaf is a program whose input is closed while its output stays open.
+type deaf struct {
+	io.Reader
+	taken int // bytes that it takes before
+}
+
+func (d *deaf) Write(b []byte) (int, error) {
+	if n := min(len(b), d.taken); n < len(b) {
+		d.taken = 0
+		return n, io.ErrClosedPipe
+	}
+	d.taken -= len(b)
+	return len(b), nil
+}
+
+func TestInputLost(t *testing.T) {
+	for _, taken := range []int{0, 3} {
+		r, w := io.Pipe()
+		defer w.Close()
+		term := expect.New(&deaf{r, taken}, screen.Options{Cols: 20, Rows: 5})
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		fmt.Fprint(w, "\x1b]133;A\a$ \x1b]133;B\a")
+
+		// The shell can never run this, so there is nothing to wait for.
+		_, _, err := term.Run(ctx, "echo a")
+		if !errors.Is(err, io.ErrClosedPipe) || errors.Is(err, expect.ErrClosed) || ctx.Err() != nil {
+			t.Fatalf("Run: %v", err)
+		}
+		for name, send := range map[string]func() error{
+			"Type":  func() error { return term.Type("b") },
+			"Press": func() error { return term.Press(input.Enter, 0) },
+			"Paste": func() error { return term.Paste("b") },
+		} {
+			if err := send(); !errors.Is(err, io.ErrClosedPipe) {
+				t.Errorf("%s: %v", name, err)
+			}
+		}
+
+		// Output goes on, even with questions that cannot be answered.
+		fmt.Fprint(w, "\x1b[clast words")
+		if err := term.WaitText(ctx, "last words"); err != nil {
+			t.Error(err)
+		}
+		short, stop := context.WithTimeout(ctx, 20*time.Millisecond)
+		defer stop()
+		if err := term.WaitText(short, "more"); !errors.Is(err, context.DeadlineExceeded) || !errors.Is(err, io.ErrClosedPipe) {
+			t.Errorf("a wait in vain does not tell of the lost input: %v", err)
+		}
+		w.Close()
+		if err := term.WaitText(ctx, "more"); !errors.Is(err, expect.ErrClosed) {
+			t.Errorf("at the end: %v", err)
+		}
+	}
+}

@@ -1,10 +1,14 @@
 # pinax
 
+[![CI](https://github.com/timzifer/pinax/actions/workflows/ci.yml/badge.svg)](https://github.com/timzifer/pinax/actions/workflows/ci.yml)
+[![Conformance](https://github.com/timzifer/pinax/actions/workflows/conformance.yml/badge.svg)](https://github.com/timzifer/pinax/actions/workflows/conformance.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/timzifer/pinax.svg)](https://pkg.go.dev/github.com/timzifer/pinax)
+
 A terminal emulator core in pure Go: parser, screen model, input encoding, recording and a renderer to pixels,
 PNG, GIF and PDF. No cgo, every GOOS/GOARCH including WebAssembly, no allocations in steady state, every bound on
 work and memory budgeted.
 
-> **Status: in development.** The terminal model and the renderer work: parser, screen, scrollback, reflow, grapheme
+> **Status: in development.** There is no release yet, and the API may still change. The terminal model and the renderer work: parser, screen, scrollback, reflow, grapheme
 > clusters, selection, search, drawing to pixels and PNG, exact recording, input, the policy, blocks of commands, GIF
 > and PDF. See [docs/concept.md](docs/concept.md) for the plan and
 > [docs/deviations.md](docs/deviations.md) for differences from xterm and Ghostty.
@@ -166,7 +170,9 @@ is. The loops are in [`vec`](vec/vec.go), which imports nothing from pinax; see 
 
 `make test` needs only Go. `make check` also compares pinax with libghostty-vt, which `make oracle` builds in a
 container; the first build takes several minutes. Everything the oracles need is in `conformance/`.
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) for vulnerabilities.
 
 ## License
 
 MIT. The built-in font is JetBrains Mono under the [SIL Open Font License](fonts/OFL.txt).
+The tables in `uni` are made from the Unicode Character Database, under the [Unicode License](uni/LICENSE-UNICODE.txt).
