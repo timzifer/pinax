@@ -28,7 +28,7 @@
 │                               ││Permissions   -rw-rw-r--       ││                                │
 │                               ││Owner         tester           ││                                │
 │                               ││Group         tester           ││                                │
-│                               ││Attributes    -------...C------││                                │
+│                               ││Attributes    -------...-------││                                │
 ╰───────────────────────────────╯╰─────────────────────────┤1/7├─╯╰────────────────────────────────╯
 ────────
 0: 0-21 fg=#1e1e2e bg=#1e1e2e; 22-60 fg=#b4befe bg=#1e1e2e; 61 fg=#cdd6f3 bg=#1e1e2e; 62-67 fg=#cba6f7 bg=#1e1e2e; 68 fg=#cdd6f3 bg=#1e1e2e; 69 bg=#1e1e2e; 70-77 fg=#a6e3a1 bg=#1e1e2e; 78 fg=#cdd6f3 bg=#1e1e2e; 79 bg=#1e1e2e; 80-86 fg=#cba6f7 bg=#1e1e2e; 87 fg=#cdd6f3 bg=#1e1e2e; 88 bg=#1e1e2e; 89 fg=#fab387 bg=#1e1e2e; 90 fg=#cdd6f3 bg=#1e1e2e; 91 bg=#1e1e2e; 92-95 fg=#cba6f7 bg=#1e1e2e; 96 fg=#cdd6f3 bg=#1e1e2e; 97 bg=#1e1e2e; 98-99 fg=#f38ba8 bg=#1e1e2e

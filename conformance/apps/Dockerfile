@@ -18,7 +18,9 @@ FROM debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends git less && rm -rf /var/lib/apt/lists/*
 COPY --from=build /out /usr/local/bin
 COPY setup.sh /setup.sh
-RUN useradd -m tester && su tester -c "sh /setup.sh" && rm /setup.sh
+# TestApps copies the files to a tmpfs at work, since some programs show what
+# depends on the file system.
+RUN useradd -m -u 1000 tester && su tester -c "sh /setup.sh && mv ~/work ~/files && mkdir ~/work" && rm /setup.sh
 USER tester
 ENV TERM=xterm-256color COLORTERM=truecolor LANG=C.UTF-8 EDITOR=true
 WORKDIR /home/tester/work
