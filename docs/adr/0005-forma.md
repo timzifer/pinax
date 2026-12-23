@@ -34,4 +34,3 @@ One call of `Draw` or `DrawLigatures`, on the same machine, with a font of 20 pi
   browsers do. The golden pictures with emoji and `text/testdata/paint.png` were made again; all 213 glyphs of the COLRv1
   test font agree with Chromium (`TestGlyphPixels` in forma).
 - Where a family has no bold font, the outlines are made thicker instead of drawn twice.
-- forma is private for now. Go needs `GOPRIVATE=github.com/timzifer/*` and access to it to build pinax.

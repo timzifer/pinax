@@ -28,8 +28,8 @@ require (
 	github.com/mattn/go-runewidth v0.0.31 // indirect
 	github.com/muesli/cancelreader v0.2.2 // indirect
 	github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06 // indirect
-	github.com/timzifer/forma v0.0.0-20261223101153-d1e9a619d26f // indirect
-	github.com/timzifer/forma/raster v0.0.0-20261223101310-f8a920e1c9cf // indirect
+	github.com/timzifer/forma v0.1.0 // indirect
+	github.com/timzifer/forma/raster v0.1.0 // indirect
 	github.com/timzifer/stilus v0.20.0 // indirect
 	github.com/xo/terminfo v1.0.0 // indirect
 	golang.org/x/sync v0.22.0 // indirect

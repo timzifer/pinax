@@ -1,8 +1,8 @@
 github.com/creack/pty v1.1.24 h1:bJrF4RRfyJnbTJqzRLHzcGaZK1NeM5kTC9jGgovnR1s=
 github.com/creack/pty v1.1.24/go.mod h1:08sCNb52WyoAwi2QDyzUCTgcvVFhUzewun7wtTfvcwE=
-github.com/timzifer/forma v0.0.0-20261223101153-d1e9a619d26f h1:2iToYrTLizhRC4FUYz56xtpU2H/7TtyueHzI79NTX68=
-github.com/timzifer/forma v0.0.0-20261223101153-d1e9a619d26f/go.mod h1:aFyF3z0z89vUVBSEA4FL5vkk/GVd9aZXqS3CRjwv/y0=
-github.com/timzifer/forma/raster v0.0.0-20261223101310-f8a920e1c9cf h1:TFuAnXMEPGidtTqbl1op7DUHzCLBcl7tUhJHRDP3eic=
-github.com/timzifer/forma/raster v0.0.0-20261223101310-f8a920e1c9cf/go.mod h1:O0fYGPpu3dj4cuFYqe18dQFEuSpqDrAfKjVTMf4S9fI=
+github.com/timzifer/forma v0.1.0 h1:N6eAKofSsMRnee/XhW/OzS/wOyN0jIknm01fzwWfBHE=
+github.com/timzifer/forma v0.1.0/go.mod h1:aFyF3z0z89vUVBSEA4FL5vkk/GVd9aZXqS3CRjwv/y0=
+github.com/timzifer/forma/raster v0.1.0 h1:6mmf548ub2bv61dne3/D5szDApSPmoTqeYHlK/lfSQU=
+github.com/timzifer/forma/raster v0.1.0/go.mod h1:6LUb/AOygeJgVFT5pzfuGt1S4K1WkY963vjUETYWzig=
 github.com/timzifer/stilus v0.20.0 h1:GsqwnnwdoHqtNvEgHnvIiekAiKrrQqpujfjWBKZwTng=
 github.com/timzifer/stilus v0.20.0/go.mod h1:J8uybarHVrCcMUgRwrEkZOw5USCYqbIcfqjTGm2pB2o=

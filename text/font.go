@@ -4,8 +4,7 @@
 package text
 
 import (
-	"unicode"
-
+	"github.com/timzifer/forma"
 	"github.com/timzifer/forma/font"
 )
 
@@ -39,15 +38,8 @@ func (f *Font) Color() bool { return f.font.HasColor() }
 // Has reports whether the font has a glyph for r.
 func (f *Font) Has(r rune) bool { return f.font.Glyph(r) != 0 }
 
-// covers reports whether the font has all of s that is visible.
-func (f *Font) covers(s string) bool {
-	for _, r := range s {
-		if !f.Has(r) && r != 0x200D && !unicode.Is(unicode.Variation_Selector, r) {
-			return false
-		}
-	}
-	return true
-}
+// covers reports whether the font can show the character s.
+func (f *Font) covers(s string) bool { return forma.Covers(f.font, s) }
 
 // A Family is a font in up to four styles and the fonts to look in for what it
 // lacks, in order. Only Regular is needed; the other styles are made from it.
