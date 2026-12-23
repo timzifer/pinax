@@ -104,7 +104,8 @@ Effort: low to medium.
 
 ### Smaller, and easy
 
-- A SIMD fast path in the parser: scan for ESC and C0, copy printable runs in bulk.
+- A SIMD fast path in the parser: scan for ESC and C0, copy printable runs in bulk. Done, with one for drawing too: see
+  [ADR 0005](adr/0005-simd.md).
 - A compact cell: 8 bytes for the common case, with interned attributes and an overflow table for grapheme clusters
   and hyperlinks.
 

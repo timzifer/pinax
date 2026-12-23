@@ -137,6 +137,19 @@ A frame of 1920×1080 pixels full of text, at 16 pixels per em, on an Apple M5:
 | everything | 0.72 ms | 0.26 ms | 1.6 ms |
 | one line changed | 0.06 ms | 0.06 ms | 0.36 ms |
 
+Built with `GOEXPERIMENT=simd`, drawing and parsing use the vector unit on amd64 (with AVX2), arm64 and WebAssembly. The
+pixels stay the same. Less time than without it, on one core of a Xeon at 2.1 GHz, amd64 and WebAssembly in Node:
+
+| | amd64 | WebAssembly |
+|---|---|---|
+| everything, 1920×1080, 16 pixels per em | −19 % | −28 % |
+| everything, 3840×2160, 32 pixels per em | −33 % | −24 % |
+| parsing plain text | −26 % | |
+| parsing 4 KB of clipboard | −17 % | |
+
+The flag belongs to the program that is built, not to a library, and Go does not promise that `simd/archsimd` stays as it
+is. The loops are in [`vec`](vec/vec.go), which imports nothing from pinax; see [ADR 0005](docs/adr/0005-simd.md).
+
 ## Correctness
 
 | compared with | result |

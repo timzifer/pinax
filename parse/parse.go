@@ -11,8 +11,9 @@
 package parse
 
 import (
-	"encoding/binary"
 	"unicode/utf8"
+
+	"github.com/timzifer/pinax/vec"
 )
 
 const (
@@ -172,26 +173,6 @@ func (p *Parser) Write(b []byte) {
 	}
 }
 
-// textRun returns the length of the printable ASCII prefix of b.
-func textRun(b []byte) int {
-	const (
-		ones  = 0x0101010101010101
-		highs = 0x8080808080808080
-	)
-	i := 0
-	for ; i+8 <= len(b); i += 8 {
-		w := binary.LittleEndian.Uint64(b[i:])
-		// Any byte above 0x7E, or below 0x20.
-		if (w|(w+ones)|((w-ones*0x20)&^w))&highs != 0 {
-			break
-		}
-	}
-	for i < len(b) && b[i]-0x20 < 0x5F {
-		i++
-	}
-	return i
-}
-
 // ground consumes text and control characters and returns the bytes used.
 func (p *Parser) ground(b []byte) int {
 	i := 0
@@ -203,7 +184,10 @@ func (p *Parser) ground(b []byte) int {
 		c := b[i]
 		switch {
 		case c-0x20 < 0x5F:
-			n := textRun(b[i:])
+			n := 1
+			if i+1 < len(b) && b[i+1]-0x20 < 0x5F { // often a space stands alone
+				n = vec.Printable(b[i:])
+			}
 			p.h.Text(b[i : i+n])
 			i += n
 		case c == 0x1B:
@@ -396,14 +380,7 @@ func (p *Parser) end(bell bool) {
 
 // collect consumes string content and returns the bytes used.
 func (p *Parser) collect(b []byte) int {
-	i := 0
-	for i < len(b) {
-		c := b[i]
-		if c < 0x20 || (c >= 0x80 && c < 0xA0 && p.state == stringData) {
-			break
-		}
-		i++
-	}
+	i := vec.Uncontrolled(b, p.state == stringData)
 	p.put(b[:i])
 	if i == len(b) {
 		return i
