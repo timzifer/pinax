@@ -8,8 +8,8 @@ require (
 )
 
 require (
-	github.com/timzifer/forma v0.1.0 // indirect
-	github.com/timzifer/forma/raster v0.1.0 // indirect
+	github.com/timzifer/forma v0.2.0 // indirect
+	github.com/timzifer/forma/raster v0.2.0 // indirect
 	github.com/timzifer/stilus v0.20.0 // indirect
 )
 
