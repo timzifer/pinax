@@ -140,21 +140,22 @@ A frame of 1920×1080 pixels full of text, at 16 pixels per em, on an Apple M5:
 ## Allocations
 
 Zero-allocation parsing and steady-state screen updates with warmed caches. Warm means that the parser's buffer has
-grown to the longest string, the screen's tables know the styles and clusters in use, and the scrollback has used up
+grown to the longest string, the screen's tables know the styles, clusters and links in use, and the scrollback has used up
 its budget. Until then, these structures grow.
 
 | 64 KiB of output, warm | benchmark | B/op | allocs/op |
 |---|---|---|---|
 | parser alone: text, UTF-8, SGR, cursor, OSC | `BenchmarkParse` | 0 | 0 |
 | screen, scrolling: text, SGR, wide and combining characters, clusters | `BenchmarkSteady` | 0 | 0 |
+| hyperlinks, titles and their stack, the bell, directory, notifications, writing the clipboard, marks of commands | `BenchmarkSteady` | 0 | 0 |
 | screen, in place: cursor, erase, insert, delete, margins, alternate screen | `BenchmarkSteady` | 0 | 0 |
 
 `make bench-allocs` measures this again, with a fixed number of rounds. `TestNoAllocs` and `TestSteady` fail at a single
 allocation in 100 writes of the same kinds of output.
 
-Not covered, as these allocate on a warm screen too: hyperlinks (OSC 8), titles, the bell, replies to queries, marks of
-commands (OSC 133), a full reset, a change of the size, and output with so many distinct styles, clusters or links that
-a table is full and has to be cleaned up. `BenchmarkWrite` starts with an almost empty scrollback, so its B/op includes
+Not covered, as these allocate on a warm screen too: a style, cluster or link that is new, replies to queries, the
+command line in a mark (`cmdline_url` in OSC 133), a full reset, a change of the size, and output with so many distinct
+styles, clusters or links that a table is full and has to be cleaned up. What `Options.Effect` does is up to the host. `BenchmarkWrite` starts with an almost empty scrollback, so its B/op includes
 the growth of the scrollback.
 
 ## Correctness

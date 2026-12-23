@@ -25,7 +25,7 @@ func (v *vt) Control(c byte) {
 	s.last = 0
 	switch c {
 	case '\a':
-		s.effect(&Effect{Kind: Bell})
+		s.effect(Effect{Kind: Bell})
 	case '\b':
 		s.backward(1)
 	case '\t':
@@ -563,13 +563,13 @@ func (s *Screen) osc(q *parse.String) {
 			if n != 2 {
 				s.icon = append(s.icon[:0], arg...)
 			}
-			s.effect(&Effect{Kind: TitleChanged, Data: s.title})
+			s.effect(Effect{Kind: TitleChanged, Data: s.title})
 		}
 	case 7:
 		arg = plain(arg)
 		if s.allow(policy.Directory, arg) {
 			s.dir = append(s.dir[:0], arg...)
-			s.effect(&Effect{Kind: DirectoryChanged, Data: s.dir})
+			s.effect(Effect{Kind: DirectoryChanged, Data: s.dir})
 		}
 	case 8:
 		params, uri, ok := bytes.Cut(arg, []byte{';'})
@@ -629,7 +629,11 @@ func (s *Screen) hyperlink(params, uri []byte) {
 	if s.links.full(1) {
 		s.collect()
 	}
-	s.g.pen.link = s.links.put(link{string(id), string(uri)})
+	i, ok := s.links.index[link{string(id), string(uri)}] // does not allocate, unlike put
+	if !ok {
+		i = s.links.put(link{string(id), string(uri)})
+	}
+	s.g.pen.link = i
 }
 
 // plain removes from b, in place, what is not text: control characters, those
@@ -655,7 +659,7 @@ func plain(b []byte) []byte {
 func (s *Screen) notify(title, body []byte) {
 	title, body = plain(title), plain(body)
 	if d := s.opt.Policy.Decide(policy.Request{Class: policy.Notification, Data: body}); d != policy.Drop {
-		s.effect(&Effect{Kind: Notify, Ask: d == policy.Ask, Title: title, Data: body})
+		s.effect(Effect{Kind: Notify, Ask: d == policy.Ask, Title: title, Data: body})
 	}
 }
 
@@ -675,7 +679,7 @@ func (s *Screen) clipboard(arg []byte) {
 		data = data[:n]
 	}
 	if d := s.opt.Policy.Decide(policy.Request{Class: class, Data: data}); d != policy.Drop {
-		s.effect(&Effect{Kind: kind, Ask: d == policy.Ask, Title: name, Data: data})
+		s.effect(Effect{Kind: kind, Ask: d == policy.Ask, Title: name, Data: data})
 	}
 }
 
@@ -684,16 +688,20 @@ func (s *Screen) allow(c policy.Class, data []byte) bool {
 	return s.opt.Policy.Decide(policy.Request{Class: c, Data: data}) == policy.Allow
 }
 
-func (s *Screen) effect(e *Effect) {
+// effect hands e to the host in a place that is used again each time, as an
+// Effect of its own would be allocated.
+func (s *Screen) effect(e Effect) {
 	if s.opt.Effect != nil {
-		s.opt.Effect(e)
+		s.event = e
+		s.opt.Effect(&s.event)
+		s.event = Effect{}
 	}
 }
 
 // query answers a query if the policy lets it.
 func (s *Screen) query(reply string) {
 	if s.allow(policy.Query, nil) {
-		s.effect(&Effect{Kind: Reply, Data: []byte(reply)})
+		s.effect(Effect{Kind: Reply, Data: []byte(reply)})
 	}
 }
 
@@ -705,10 +713,19 @@ const maxTitles = 10
 func (s *Screen) window(n, arg int) {
 	switch n {
 	case 22:
-		if len(s.titles) == maxTitles {
-			s.titles = append(s.titles[:0], s.titles[1:]...)
+		n := len(s.titles)
+		if n == maxTitles {
+			oldest := s.titles[0]
+			copy(s.titles, s.titles[1:])
+			n--
+			s.titles[n] = oldest // its memory is used again
+		} else if n < cap(s.titles) {
+			s.titles = s.titles[:n+1] // so is that of a title taken off before
+		} else {
+			s.titles = append(s.titles, [2][]byte{})
 		}
-		s.titles = append(s.titles, [2][]byte{bytes.Clone(s.title), bytes.Clone(s.icon)})
+		t := &s.titles[n]
+		t[0], t[1] = append(t[0][:0], s.title...), append(t[1][:0], s.icon...)
 	case 23:
 		last := len(s.titles) - 1
 		if last < 0 {
@@ -721,7 +738,7 @@ func (s *Screen) window(n, arg int) {
 			s.icon = append(s.icon[:0], s.titles[last][1]...)
 		}
 		s.titles = s.titles[:last]
-		s.effect(&Effect{Kind: TitleChanged, Data: s.title})
+		s.effect(Effect{Kind: TitleChanged, Data: s.title})
 	default:
 		s.reportSize(n)
 	}
@@ -746,7 +763,7 @@ func (s *Screen) reportSize(n int) {
 			kind, v = "l", s.title
 		}
 		if s.allow(policy.TitleReport, v) {
-			s.effect(&Effect{Kind: Reply, Data: []byte("\x1b]" + kind + string(v) + "\x1b\\")})
+			s.effect(Effect{Kind: Reply, Data: []byte("\x1b]" + kind + string(v) + "\x1b\\")})
 		}
 	case n == 48:
 		send("48", s.rows, s.cols, s.rows*h, s.cols*w)
