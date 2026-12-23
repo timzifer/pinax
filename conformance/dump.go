@@ -5,7 +5,6 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/binary"
-	"errors"
 	"fmt"
 	"io"
 	"os/exec"
@@ -23,8 +22,8 @@ const Image = "pinax-oracle-ghostty:1.4.0"
 // An Oracle is a running driver.
 // It answers in order, so any number of goroutines can share it.
 type Oracle struct {
-	cmd     *exec.Cmd
-	mu      sync.Mutex // guards in and the order of waiting
+	wait    func() error // for the end of the driver
+	mu      sync.Mutex   // guards in and the order of waiting
 	in      *bufio.Writer
 	close   io.Closer
 	waiting chan chan string
@@ -44,7 +43,7 @@ func Start() (*Oracle, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
-	o := &Oracle{cmd: cmd, in: bufio.NewWriter(in), close: in, waiting: make(chan chan string, 256)}
+	o := &Oracle{wait: sync.OnceValue(cmd.Wait), in: bufio.NewWriter(in), close: in, waiting: make(chan chan string, 256)}
 	go func() {
 		r := bufio.NewReader(out)
 		for c := range o.waiting {
@@ -65,7 +64,7 @@ func Start() (*Oracle, error) {
 func (o *Oracle) Close() error {
 	close(o.waiting)
 	o.close.Close()
-	return o.cmd.Wait()
+	return o.wait()
 }
 
 // Dump returns the state after in on a new terminal.
@@ -79,12 +78,12 @@ func (o *Oracle) Dump(cols, rows int, in []byte) (string, error) {
 	err := o.in.Flush()
 	o.waiting <- c
 	o.mu.Unlock()
-	if err != nil {
-		return "", err
-	}
 	d, ok := <-c
 	if !ok {
-		return "", errors.New("the driver ended")
+		return "", fmt.Errorf("the driver ended: %v", o.wait()) // 132 is an unknown instruction
+	}
+	if err != nil {
+		return "", err
 	}
 	return d, nil
 }
