@@ -152,7 +152,7 @@ pixels stay the same. Less time than without it, on one core of a Xeon at 2.1 GH
 | parsing 4 KB of clipboard | −17 % | |
 
 The flag belongs to the program that is built, not to a library, and Go does not promise that `simd/archsimd` stays as it
-is. The loops are in [`vec`](vec/vec.go), which imports nothing from pinax; see [ADR 0005](docs/adr/0005-simd.md).
+is. The loops are in [`vec`](vec/vec.go), which imports nothing from pinax; see [ADR 0006](docs/adr/0006-simd.md).
 
 ## Correctness
 
