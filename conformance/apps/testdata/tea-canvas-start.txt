@@ -1,0 +1,40 @@
+80x24, no cursor
+────────
+╭──────────────────╮
+│                  │
+│         ╭──────────────────╮
+│         │                  │
+│      Hel│                  │
+│         │                  │
+│         │     Goodbye      │
+│         │                  │
+│         │                  │
+╰─────────│                  │
+          │                  │
+          ╰──────────────────╯
+Press any key to swap the cards, or q to quit.
+
+
+
+
+
+
+
+
+
+
+
+────────
+0: 0-19 fg=#6b50ff
+1: 0 fg=#6b50ff; 19 fg=#6b50ff
+2: 0 fg=#6b50ff; 10-29 fg=#6b50ff
+3: 0 fg=#6b50ff; 10 fg=#6b50ff; 29 fg=#6b50ff
+4: 0 fg=#6b50ff; 10 fg=#6b50ff; 29 fg=#6b50ff
+5: 0 fg=#6b50ff; 10 fg=#6b50ff; 29 fg=#6b50ff
+6: 0 fg=#6b50ff; 10 fg=#6b50ff; 29 fg=#6b50ff
+7: 0 fg=#6b50ff; 10 fg=#6b50ff; 29 fg=#6b50ff
+8: 0 fg=#6b50ff; 10 fg=#6b50ff; 29 fg=#6b50ff
+9: 0-10 fg=#6b50ff; 29 fg=#6b50ff
+10: 10 fg=#6b50ff; 29 fg=#6b50ff
+11: 10-29 fg=#6b50ff
+12: 0-4 fg=#605f6b; 6-8 fg=#605f6b; 10-12 fg=#605f6b; 14-15 fg=#605f6b; 17-20 fg=#605f6b; 22-24 fg=#605f6b; 26-31 fg=#605f6b; 33-34 fg=#605f6b; 36 fg=#605f6b; 38-39 fg=#605f6b; 41-45 fg=#605f6b

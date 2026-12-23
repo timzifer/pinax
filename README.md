@@ -144,6 +144,7 @@ A frame of 1920×1080 pixels full of text, at 16 pixels per em, on an Apple M5:
 | libghostty-vt 1.4.0, random output | equal but for [documented cases](docs/deviations.md), in 5.8 million inputs |
 | libghostty-vt 1.4.0, random keys, mouse events and pasted text in random modes | equal but for documented cases |
 | libghostty-vt 1.4.0, recordings of vim, less, htop, nano, mc, tmux, vttest and a Bubble Tea program | equal at 20 points of each, and with changes of the size at random points |
+| libghostty-vt 1.4.0, 18 real programs such as lazygit, superfile, glow, gum, fzf and gdu, in use | equal but for documented cases |
 | libghostty-vt 1.4.0, width of every character of Unicode 18, alone and in clusters | equal |
 | xterm 398, 80 probes | equal but for 5 documented cases |
 | esctest2 | 525 of 640 pass, 43 are known bugs of xterm, 72 fail ([why](docs/deviations.md#esctest2)) |

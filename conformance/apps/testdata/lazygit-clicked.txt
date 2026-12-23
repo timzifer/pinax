@@ -1,0 +1,46 @@
+80x24, alternate screen, no cursor
+────────
+╭─[1]─Status──────────────╮╭─[0]─Unstaged changes──────────────────────────────╮
+│work → main              ││diff --git a/src/main.go b/src/main.go             ▐
+╰─────────────────────────╯│index 4fb2b02..eb03c7b 100644                      ▐
+╭─[2]─Files - Worktrees -─╮│--- a/src/main.go                                  ▐
+│▼ /                      ││+++ b/src/main.go                                  ▐
+│  ?? notes.txt           ││@@ -1,6 +1,6 @@                                    ▐
+│  ▼ src                  ││ package main                                      ▐
+│     M main.go           ││                                                   ▐
+│                         ││ func main() {                                     ▐
+│                         ││-   println("one")                                 ▐
+│                         ││+   println("1")                                   ▐
+│                         ││    println("世界", 2)                             ▐
+│                         ││ }                                                 │
+╰──────────────────4 of 4─╯│                                                   │
+╭─[3]─Local branches - Re─╮│                                                   │
+│  * main                 ││                                                   │
+╰──────────────────1 of 1─╯│                                                   │
+╭─[4]─Commits - Reflog────╮│                                                   │
+│63d7c140 Te ○ Print more ││                                                   │
+╰──────────────────1 of 2─╯╰───────────────────────────────────────────────────╯
+╭─[5]─Stash───────────────╮╭─Command log───────────────────────────────────────╮
+│                         ││You can hide/focus this panel by pressing '@'      │
+╰──────────────────0 of 0─╯╰───────────────────────────────────────────────────╯
+Stage: <space> | Commit: c | Edit: e | Stash: s | Discard: d | …         v0.68.0
+────────
+1: 28-31 bold; 33-37 bold; 39-51 bold; 53-65 bold
+2: 28-32 bold; 34-49 bold; 51-56 bold
+3: 0-10 bold fg=2; 25-26 bold fg=2; 28-30 bold; 32-44 bold
+4: 0 bold fg=2; 26 bold fg=2; 28-30 bold; 32-44 bold
+5: 0 bold fg=2; 3-4 fg=1; 26 bold fg=2; 28-29 fg=6; 31-34 fg=6; 36-39 fg=6; 41-42 fg=6
+6: 0 bold fg=2; 26 bold fg=2
+7: 0 bold fg=2; 1-5 bg=4; 6 bold fg=1 bg=4; 7 bg=4; 8-14 bold bg=4; 15-25 bg=4; 26 bold fg=2
+8: 0 bold fg=2; 26 bold fg=2
+9: 0 bold fg=2; 26 bold fg=2; 28 fg=1; 32-45 fg=1
+10: 0 bold fg=2; 26 bold fg=2; 28 fg=2; 32-43 fg=2
+11: 0 bold fg=2; 26 bold fg=2
+12: 0 bold fg=2; 26 bold fg=2
+13: 0-19 bold fg=2; 21-22 bold fg=2; 24-26 bold fg=2
+14: 6-10 fg=2; 12-19 fg=2
+15: 3 fg=2
+17: 6-12 fg=2
+18: 1-8 fg=2; 10-11 fg=#b9a335; 13 fg=#b9a335
+21: 28-30 fg=6; 32-34 fg=6; 36-45 fg=6; 47-50 fg=6; 52-56 fg=6; 58-59 fg=6; 61-68 fg=6; 70-72 fg=6
+23: 0-5 fg=4; 7-13 fg=4; 15 fg=4; 17-23 fg=4; 25 fg=4; 27 fg=4; 29-33 fg=4; 35 fg=4; 37 fg=4; 39-44 fg=4; 46 fg=4; 48 fg=4; 50-57 fg=4; 59 fg=4; 61 fg=4; 63 fg=4

@@ -33,6 +33,7 @@ oracle: ## build the containers the comparisons run in
 	docker build -t $(GHOSTTY_IMAGE) conformance/ghostty
 	docker build -t pinax-shells conformance/shells
 	docker build -t pinax-pdf conformance/pdf
+	docker build -t pinax-apps conformance/apps
 
 corpus: ## record the programs of the corpus again
 	docker build -t pinax-corpus conformance/corpus

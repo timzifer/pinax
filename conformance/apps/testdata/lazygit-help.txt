@@ -1,0 +1,66 @@
+120x36, alternate screen, no cursor
+────────
+╭─[1]─Status───────────────────────────╮╭─[0]─Patch────────────────────────────────────────────────────────────────────╮
+│work → main                           ││diff --git a/src/main.go b/src/main.go                                        ▐
+╰──────────────────────────────────────╯│index bd080b0..4fb2b02 100644                                                 ▐
+╭─[2]─Files - Worktrees - Submodules───╮│--- a/src/main.go                                                             ▐
+│▼ /           ╭─Keybindings───────────────────────────────────────────────────────(Type to filter)─────╮              ▐
+│  ?? notes.txt│              ─── Local                                                                 ▐              ▐
+│  ▼ src       │     <ctrl+o> Copy path to clipboard                                                    ▐              ▐
+│     M main.go│            y Copy to clipboard...                                                      ▐              ▐
+│              │            c Checkout                                                                  ▐              ▐
+│              │            d Discard                                                                   ▐              ▐
+│              │            o Open file                                                                 ▐              ▐
+│              │            e Edit                                                                      ▐              ▐
+╰──────────────│     <ctrl+t> Open external diff tool (git difftool)                                    │              ▐
+╭─[3]─Local bra│      <space> Toggle file included in patch                                             │              ▐
+│  * main      │            a Toggle all files                                                          │              ▐
+│              │      <enter> Focus file diff / Toggle directory                                        │              ▐
+│              │            u Show commit message                                                       │              ▐
+│              │            ` Toggle file tree view                                                     │              ▐
+│              │            - Collapse all files                                                        │              ▐
+│              │            = Expand all files                                                          │              ▐
+│              │            / Filter the current view by text                                           │              ▐
+│              │                                                                                        │              ▐
+╰──────────────│              ─── Global                                                                │              ▐
+╭─[4]─Diff file│     <ctrl+r> Switch to a recent repo                                                   │              ▐
+│▼ src         │       <pgup> Scroll up main window                                                     │              │
+│  M main.go   ╰────────────────────────────────────────────────────────────────────────────────1 of 54─╯              │
+│                                      ││                                                                              │
+│                                      ││                                                                              │
+│                                      ││                                                                              │
+│                                      ││                                                                              │
+│                                      ││                                                                              │
+╰───────────────────────────────1 of 2─╯╰──────────────────────────────────────────────────────────────────────────────╯
+╭─[5]─Stash────────────────────────────╮╭─Command log──────────────────────────────────────────────────────────────────╮
+│                                      ││You can hide/focus this panel by pressing '@'                                 │
+╰───────────────────────────────0 of 0─╯╰──────────────────────────────────────────────────────────────────────────────╯
+Execute: <enter> | Close/Cancel: <esc>                                                                           v0.68.0
+────────
+1: 41-44 bold; 46-50 bold; 52-64 bold; 66-78 bold
+2: 41-45 bold; 47-62 bold; 64-69 bold
+3: 6-10 fg=2; 41-43 bold; 45-57 bold
+4: 15-87 bold fg=2; 89-90 bold fg=2; 92-104 bold fg=2
+5: 3-4 fg=1; 15 bold fg=2; 30-32 bold fg=2; 34-38 bold fg=2; 104 bold fg=2
+6: 15 bold fg=2; 16-20 bg=4; 21-28 bold fg=6 bg=4; 29 bg=4; 30-33 bold bg=4; 34 bg=4; 35-38 bold bg=4; 39 bg=4; 40-41 bold bg=4; 42 bg=4; 43-51 bold bg=4; 52-103 bg=4; 104 bold fg=2
+7: 6 fg=1; 15 bold fg=2; 28 fg=6; 104 bold fg=2
+8: 15 bold fg=2; 28 fg=6; 104 bold fg=2
+9: 15 bold fg=2; 28 fg=6; 104 bold fg=2
+10: 15 bold fg=2; 28 fg=6; 104 bold fg=2
+11: 15 bold fg=2; 28 fg=6; 30-33 strikethrough; 104 bold fg=2
+12: 15 bold fg=2; 21-28 fg=6; 104 bold fg=2
+13: 6-10 fg=2; 12-14 fg=2; 15 bold fg=2; 22-28 fg=6; 104 bold fg=2
+14: 3 fg=2; 15 bold fg=2; 28 fg=6; 104 bold fg=2
+15: 15 bold fg=2; 22-28 fg=6; 104 bold fg=2
+16: 15 bold fg=2; 28 fg=6; 104 bold fg=2
+17: 15 bold fg=2; 28 fg=6; 104 bold fg=2
+18: 15 bold fg=2; 28 fg=6; 104 bold fg=2
+19: 15 bold fg=2; 28 fg=6; 104 bold fg=2
+20: 15 bold fg=2; 28 fg=6; 104 bold fg=2
+21: 15 bold fg=2; 104 bold fg=2
+22: 15 bold fg=2; 30-32 bold fg=2; 34-39 bold fg=2; 104 bold fg=2
+23: 15 bold fg=2; 21-28 fg=6; 104 bold fg=2
+24: 1 bold bg=#4d4d4d; 2 bg=#4d4d4d; 3-5 bold bg=#4d4d4d; 6-14 bg=#4d4d4d; 15 bold fg=2; 23-28 fg=6; 104 bold fg=2
+25: 3 fg=3; 15-96 bold fg=2; 98-99 bold fg=2; 101-104 bold fg=2
+33: 41-43 fg=6; 45-47 fg=6; 49-58 fg=6; 60-63 fg=6; 65-69 fg=6; 71-72 fg=6; 74-81 fg=6; 83-85 fg=6
+35: 0-7 fg=4; 9-15 fg=4; 17 fg=4; 19-31 fg=4; 33-37 fg=4

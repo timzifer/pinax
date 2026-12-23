@@ -1,0 +1,63 @@
+100x30, alternate screen, no cursor, title "superfile"
+────────
+╭────────────────────╮╭─────────────────────────────────────╮{"name": "sample", "count": 3, "ok": tr
+│  superfile        ││  /home/tester/work                 │
+│                    │├─────────────────────────────────────┤
+│  󰋜 Home            ││  (/) Type something                │
+│   Trash           ││   docs                             │
+│                    ││   src                              │
+│                    ││  data.json                        │
+│                    ││   notes.txt                        │
+│                    ││   README.md                        │
+│                    ││                                     │
+│                    ││                                     │
+│                    ││                                     │
+│                    ││                                     │
+│                    ││                                     │
+│                    ││                                     │
+│                    ││                                     │
+│                    ││                                     │
+│                    ││                                     │
+│                    ││                                     │
+│                    ││                                     │
+╰────────────────────╯╰──────────┤ Name├─┤󰈈 Browser├─┤3/5├─╯
+╭─┤ Processes ├─────────────────╮╭─┤ Metadata ├──────────────────╮╭─┤ Clipboard ├──────────────────╮
+│                               ││Name          data.json        ││                                │
+│  No processes running        ││Size          251 B            ││   No content in clipboard     │
+│                               ││Date Modified 2026-01...000 UTC││                                │
+│                               ││Permissions   -rw-rw-r--       ││                                │
+│                               ││Owner         tester           ││                                │
+│                               ││Group         tester           ││                                │
+│                               ││Attributes    -------...C------││                                │
+╰───────────────────────────────╯╰─────────────────────────┤1/7├─╯╰────────────────────────────────╯
+────────
+0: 0-21 fg=#1e1e2e bg=#1e1e2e; 22-60 fg=#b4befe bg=#1e1e2e; 61 fg=#cdd6f3 bg=#1e1e2e; 62-67 fg=#cba6f7 bg=#1e1e2e; 68 fg=#cdd6f3 bg=#1e1e2e; 69 bg=#1e1e2e; 70-77 fg=#a6e3a1 bg=#1e1e2e; 78 fg=#cdd6f3 bg=#1e1e2e; 79 bg=#1e1e2e; 80-86 fg=#cba6f7 bg=#1e1e2e; 87 fg=#cdd6f3 bg=#1e1e2e; 88 bg=#1e1e2e; 89 fg=#fab387 bg=#1e1e2e; 90 fg=#cdd6f3 bg=#1e1e2e; 91 bg=#1e1e2e; 92-95 fg=#cba6f7 bg=#1e1e2e; 96 fg=#cdd6f3 bg=#1e1e2e; 97 bg=#1e1e2e; 98-99 fg=#f38ba8 bg=#1e1e2e
+1: 0 fg=#1e1e2e bg=#1e1e2e; 1 bg=#1e1e2e; 2 fg=#74c7ec bg=#1e1e2e; 3 bg=#1e1e2e; 4-12 fg=#74c7ec bg=#1e1e2e; 13-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23 bg=#1e1e2e; 24 fg=#a6e3a1 bg=#1e1e2e; 25 bg=#1e1e2e; 26-42 fg=#89b5fa bg=#1e1e2e; 43-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+2: 0 fg=#1e1e2e bg=#1e1e2e; 1-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22-60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+3: 0 fg=#1e1e2e bg=#1e1e2e; 1-2 bg=#1e1e2e; 3 fg=#a6adc8 bg=#1e1e2e; 4 bg=#1e1e2e; 5-8 fg=#a6adc8 bg=#1e1e2e; 9-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23 bg=#1e1e2e; 24 fg=#a6e3a1 bg=#1e1e2e; 25 bg=#1e1e2e; 26-28 fg=#a6adc8 bg=#1e1e2e; 29 bg=#1e1e2e; 30-33 fg=#a6adc8 bg=#1e1e2e; 34 bg=#1e1e2e; 35-43 fg=#a6adc8 bg=#1e1e2e; 44-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+4: 0 fg=#1e1e2e bg=#1e1e2e; 1-2 bg=#1e1e2e; 3 fg=#a6adc8 bg=#1e1e2e; 4 bg=#1e1e2e; 5-9 fg=#a6adc8 bg=#1e1e2e; 10-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23-26 bg=#1e1e2e; 27-30 fg=#a6adc8 bg=#1e1e2e; 31-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+5: 0 fg=#1e1e2e bg=#1e1e2e; 1-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23-26 bg=#1e1e2e; 27-29 fg=#a6adc8 bg=#1e1e2e; 30-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+6: 0 fg=#1e1e2e bg=#1e1e2e; 1-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23 fg=#f5e0dc bg=#1e1e2e; 24 bg=#1e1e2e; 25 fg=#f1c40f bg=#1e1e2e; 26 bg=#1e1e2e; 27-35 fg=#a6adc8 bg=#1e1e2e; 36-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+7: 0 fg=#1e1e2e bg=#1e1e2e; 1-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23-24 bg=#1e1e2e; 25 fg=#7f8c8d bg=#1e1e2e; 26 bg=#1e1e2e; 27-35 fg=#a6adc8 bg=#1e1e2e; 36-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+8: 0 fg=#1e1e2e bg=#1e1e2e; 1-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23-24 bg=#1e1e2e; 25 fg=#7f8c8d bg=#1e1e2e; 26 bg=#1e1e2e; 27-35 fg=#a6adc8 bg=#1e1e2e; 36-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+9: 0 fg=#1e1e2e bg=#1e1e2e; 1-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+10: 0 fg=#1e1e2e bg=#1e1e2e; 1-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+11: 0 fg=#1e1e2e bg=#1e1e2e; 1-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+12: 0 fg=#1e1e2e bg=#1e1e2e; 1-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+13: 0 fg=#1e1e2e bg=#1e1e2e; 1-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+14: 0 fg=#1e1e2e bg=#1e1e2e; 1-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+15: 0 fg=#1e1e2e bg=#1e1e2e; 1-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+16: 0 fg=#1e1e2e bg=#1e1e2e; 1-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+17: 0 fg=#1e1e2e bg=#1e1e2e; 1-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+18: 0 fg=#1e1e2e bg=#1e1e2e; 1-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+19: 0 fg=#1e1e2e bg=#1e1e2e; 1-20 bg=#1e1e2e; 21 fg=#1e1e2e bg=#1e1e2e; 22 fg=#b4befe bg=#1e1e2e; 23-59 bg=#1e1e2e; 60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+20: 0-21 fg=#1e1e2e bg=#1e1e2e; 22-34 fg=#b4befe bg=#1e1e2e; 35 bg=#1e1e2e; 36-43 fg=#b4befe bg=#1e1e2e; 44 bg=#1e1e2e; 45-60 fg=#b4befe bg=#1e1e2e; 61-99 bg=#1e1e2e
+21: 0-2 fg=#6c7086 bg=#1e1e2e; 3 bg=#1e1e2e; 4-12 fg=#6c7086 bg=#1e1e2e; 13 bg=#1e1e2e; 14-35 fg=#6c7086 bg=#1e1e2e; 36 bg=#1e1e2e; 37-44 fg=#6c7086 bg=#1e1e2e; 45 bg=#1e1e2e; 46-68 fg=#6c7086 bg=#1e1e2e; 69 bg=#1e1e2e; 70-78 fg=#6c7086 bg=#1e1e2e; 79 bg=#1e1e2e; 80-99 fg=#6c7086 bg=#1e1e2e
+22: 0 fg=#6c7086 bg=#1e1e2e; 1-31 bg=#1e1e2e; 32-33 fg=#6c7086 bg=#1e1e2e; 34-37 fg=#a6adc8 bg=#1e1e2e; 38-47 bg=#1e1e2e; 48-56 fg=#a6adc8 bg=#1e1e2e; 57-64 bg=#1e1e2e; 65-66 fg=#6c7086 bg=#1e1e2e; 67-98 bg=#1e1e2e; 99 fg=#6c7086 bg=#1e1e2e
+23: 0 fg=#6c7086 bg=#1e1e2e; 1 bg=#1e1e2e; 2 fg=#a6adc8 bg=#1e1e2e; 3 bg=#1e1e2e; 4-5 fg=#a6adc8 bg=#1e1e2e; 6 bg=#1e1e2e; 7-15 fg=#a6adc8 bg=#1e1e2e; 16 bg=#1e1e2e; 17-23 fg=#a6adc8 bg=#1e1e2e; 24-31 bg=#1e1e2e; 32-33 fg=#6c7086 bg=#1e1e2e; 34-37 fg=#a6adc8 bg=#1e1e2e; 38-47 bg=#1e1e2e; 48-50 fg=#a6adc8 bg=#1e1e2e; 51 bg=#1e1e2e; 52 fg=#a6adc8 bg=#1e1e2e; 53-64 bg=#1e1e2e; 65-66 fg=#6c7086 bg=#1e1e2e; 67 bg=#1e1e2e; 68 fg=#a6adc8 bg=#1e1e2e; 69-70 bg=#1e1e2e; 71-72 fg=#a6adc8 bg=#1e1e2e; 73 bg=#1e1e2e; 74-80 fg=#a6adc8 bg=#1e1e2e; 81 bg=#1e1e2e; 82-83 fg=#a6adc8 bg=#1e1e2e; 84 bg=#1e1e2e; 85-93 fg=#a6adc8 bg=#1e1e2e; 94-98 bg=#1e1e2e; 99 fg=#6c7086 bg=#1e1e2e
+24: 0 fg=#6c7086 bg=#1e1e2e; 1-31 bg=#1e1e2e; 32-33 fg=#6c7086 bg=#1e1e2e; 34-37 fg=#a6adc8 bg=#1e1e2e; 38 bg=#1e1e2e; 39-46 fg=#a6adc8 bg=#1e1e2e; 47 bg=#1e1e2e; 48-60 fg=#a6adc8 bg=#1e1e2e; 61 bg=#1e1e2e; 62-64 fg=#a6adc8 bg=#1e1e2e; 65-66 fg=#6c7086 bg=#1e1e2e; 67-98 bg=#1e1e2e; 99 fg=#6c7086 bg=#1e1e2e
+25: 0 fg=#6c7086 bg=#1e1e2e; 1-31 bg=#1e1e2e; 32-33 fg=#6c7086 bg=#1e1e2e; 34-44 fg=#a6adc8 bg=#1e1e2e; 45-47 bg=#1e1e2e; 48-57 fg=#a6adc8 bg=#1e1e2e; 58-64 bg=#1e1e2e; 65-66 fg=#6c7086 bg=#1e1e2e; 67-98 bg=#1e1e2e; 99 fg=#6c7086 bg=#1e1e2e
+26: 0 fg=#6c7086 bg=#1e1e2e; 1-31 bg=#1e1e2e; 32-33 fg=#6c7086 bg=#1e1e2e; 34-38 fg=#a6adc8 bg=#1e1e2e; 39-47 bg=#1e1e2e; 48-53 fg=#a6adc8 bg=#1e1e2e; 54-64 bg=#1e1e2e; 65-66 fg=#6c7086 bg=#1e1e2e; 67-98 bg=#1e1e2e; 99 fg=#6c7086 bg=#1e1e2e
+27: 0 fg=#6c7086 bg=#1e1e2e; 1-31 bg=#1e1e2e; 32-33 fg=#6c7086 bg=#1e1e2e; 34-38 fg=#a6adc8 bg=#1e1e2e; 39-47 bg=#1e1e2e; 48-53 fg=#a6adc8 bg=#1e1e2e; 54-64 bg=#1e1e2e; 65-66 fg=#6c7086 bg=#1e1e2e; 67-98 bg=#1e1e2e; 99 fg=#6c7086 bg=#1e1e2e
+28: 0 fg=#6c7086 bg=#1e1e2e; 1-31 bg=#1e1e2e; 32-33 fg=#6c7086 bg=#1e1e2e; 34-43 fg=#a6adc8 bg=#1e1e2e; 44-47 bg=#1e1e2e; 48-64 fg=#a6adc8 bg=#1e1e2e; 65-66 fg=#6c7086 bg=#1e1e2e; 67-98 bg=#1e1e2e; 99 fg=#6c7086 bg=#1e1e2e
+29: 0-99 fg=#6c7086 bg=#1e1e2e

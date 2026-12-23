@@ -1,0 +1,30 @@
+80x24, no cursor
+────────
+
+  What to do today?
+
+  [x] Plant carrots
+  [ ] Go to the market
+  [ ] Read something
+  [ ] See friends
+
+  Program quits in 10 seconds
+
+  j/k, up/down: select • enter: choose • q, esc: quit
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────
+3: 2-4 fg=212; 6-10 fg=212; 12-18 fg=212
+8: 19-20 fg=79
+10: 2-5 fg=241; 7-14 fg=241; 16-21 fg=241; 23 fg=236; 25-30 fg=241; 32-37 fg=241; 39 fg=236; 41-42 fg=241; 44-47 fg=241; 49-52 fg=241

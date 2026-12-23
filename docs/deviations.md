@@ -17,6 +17,7 @@ The random comparison in `conformance/` avoids or normalizes these cases.
 | DEL in text | ignored | a cell with U+007F |
 | REP | repeats only a character directly before it | repeats the last character printed |
 | screen cleared by mode 1049 | takes the current background | takes the default background |
+| mouse modes 9, 1000, 1002 and 1003, one after the other | only the last is on, also for DECRQM | all are reported as on; the last counts |
 | DECALN | fills in the default colours and keeps the pen | fills in the colours of the pen and resets the rest |
 
 These are pinax's own choice:

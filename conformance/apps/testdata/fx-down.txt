@@ -1,0 +1,43 @@
+80x24, alternate screen, no cursor, title "data.json"
+────────
+{
+  "name": "sample",
+  "count": 3,
+  "ok": true,
+  "none": null,
+  "cities": [
+    {
+      "name": "東京",
+      "mio": 37.4
+    },
+    {
+      "name": "Delhi",
+      "mio": 28.5
+    },
+    {
+      "name": "São Paulo",
+      "mio": 21.7
+    }
+  ],
+  "text": "a \"quoted\" word and 😀",
+  "nested": {
+    "a": {
+      "b": {
+.none                                                              15% data.json
+────────
+1: 2-7 bold fg=4; 10-17 fg=2
+2: 2-8 bold fg=4; 11 fg=6
+3: 2-5 bold fg=4; 8-11 fg=5
+4: 2-7 inverse; 10-13 fg=243
+5: 2-9 bold fg=4
+7: 6-11 bold fg=4; 14-19 fg=2
+8: 6-10 bold fg=4; 13-16 fg=6
+11: 6-11 bold fg=4; 14-20 fg=2
+12: 6-10 bold fg=4; 13-16 fg=6
+15: 6-11 bold fg=4; 14-17 fg=2; 19-24 fg=2
+16: 6-10 bold fg=4; 13-16 fg=6
+19: 2-7 bold fg=4; 10-11 fg=2; 13-22 fg=2; 24-27 fg=2; 29-31 fg=2; 33-35 fg=2
+20: 2-9 bold fg=4
+21: 4-6 bold fg=4
+22: 6-8 bold fg=4
+23: 0-4 fg=0 bg=7; 5-66 bg=7; 67-69 fg=0 bg=7; 70 bg=7; 71-79 fg=0 bg=7
