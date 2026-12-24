@@ -106,7 +106,7 @@ func (s *Screen) shellMark(arg []byte, code int) {
 	}
 	s.marks = append(s.marks, m)
 	s.forgetMarks()
-	s.effect(&Effect{Kind: Marked, Data: marked[m.Kind : m.Kind+1]})
+	s.effect(Effect{Kind: Marked, Data: marked[m.Kind : m.Kind+1]})
 }
 
 var marked = []byte("ABCD")
