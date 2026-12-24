@@ -203,9 +203,9 @@ Taking code over therefore means the owner relicenses those parts under MIT.
 second consumer actually imports it. The move is then mechanical.
 
 **Unify the font stack while taking it over.** lux reads and rasterizes glyphs through `golang.org/x/image`
-(`font/opentype`, `sfnt`, `vector`), and cera through go-opentype/opentype and stilus. pinax reads and shapes with
-go-text/typesetting, which was measured to be 9 to 23 times as fast as go-opentype (`docs/adr/0003-fonts.md`), and
-rasterizes with stilus. Every cluster is shaped on its own; ligatures across cells are to come (#6).
+(`font/opentype`, `sfnt`, `vector`), and cera through go-opentype/opentype and stilus. pinax first read and shaped with
+go-text/typesetting, which was measured to be 9 to 23 times as fast as go-opentype
+([0003](adr/0003-fonts.md)). forma has replaced it ([0005](adr/0005-forma.md)); stilus rasterizes.
 
 ## 6. Dependencies
 
