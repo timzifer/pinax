@@ -36,7 +36,8 @@ func colr(paint []byte) []byte {
 	return append(b, paint...)
 }
 
-func TestCheck(t *testing.T) {
+// TestHostile reads fonts whose tables describe endless work.
+func TestHostile(t *testing.T) {
 	solid := []byte{2, 0, 0, 0x40, 0}
 	nested := func(n int, node []byte) (b []byte) {
 		for range n {
@@ -50,19 +51,20 @@ func TestCheck(t *testing.T) {
 		name  string
 		tag   string
 		table []byte
-		ok    bool
 	}{
-		{"plain", "COLR", colr(solid), true},
-		{"shared", "COLR", colr(nested(8, twice)), true},
-		{"doubling", "COLR", colr(nested(40, twice)), false},
-		{"deep", "COLR", colr(nested(100_000, scale)), false},
-		{"many glyphs", "COLR", append(colr(nil)[:34], 0xff, 0xff, 0xff, 0xff), false},
-		{"kern", "kern", []byte{0, 1, 0, 0, 0xff, 0xff, 0xff, 0xff}, false},
+		{"plain", "COLR", colr(solid)},
+		{"shared", "COLR", colr(nested(8, twice))},
+		{"doubling", "COLR", colr(nested(40, twice))},
+		{"deep", "COLR", colr(nested(100_000, scale))},
+		{"many glyphs", "COLR", append(colr(nil)[:34], 0xff, 0xff, 0xff, 0xff)},
+		{"kern", "kern", []byte{0, 1, 0, 0, 0xff, 0xff, 0xff, 0xff}},
 	} {
 		start := time.Now()
-		_, err := Parse(withTable(t, c.tag, c.table))
-		if (err == nil) != c.ok {
-			t.Errorf("%s: %v", c.name, err)
+		if f, err := Parse(withTable(t, c.tag, c.table)); err == nil {
+			r := NewRasterizer(Family{Regular: f[0]}, 40, 1)
+			for _, s := range []string{"A", "\U000F0100", "\U000F0200"} {
+				r.Draw(s, Emoji, 2)
+			}
 		}
 		if d := time.Since(start); d > 2*time.Second {
 			t.Errorf("%s took %v", c.name, d)

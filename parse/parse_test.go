@@ -99,17 +99,22 @@ func TestManyParams(t *testing.T) {
 	}
 }
 
-func TestTextRun(t *testing.T) {
-	for c := range 256 {
-		for pos := range 20 {
-			b := bytes.Repeat([]byte("~ "), 10)
-			b[pos] = byte(c)
-			want := pos
-			if c >= 0x20 && c < 0x7F {
-				want = len(b)
-			}
-			if got := textRun(b); got != want {
-				t.Fatalf("byte %02x at %d: got %d, want %d", c, pos, got, want)
+// Text and the content of strings are scanned many bytes at once. Every byte at
+// every place must have the effect it has when it arrives alone.
+func TestScans(t *testing.T) {
+	for _, start := range []string{"", "\x1b]", "\x1bPq", "\x1b_"} {
+		for c := range 256 {
+			for pos := range 40 {
+				b := append([]byte(start), strings.Repeat("~ ", 20)...)
+				b[len(start)+pos] = byte(c)
+				b = append(b, "\x1b\\"...)
+				var alone [][]byte
+				for i := range b {
+					alone = append(alone, b[i:i+1])
+				}
+				if got, want := run(64, b), run(64, alone...); got != want {
+					t.Fatalf("byte %02x at %d after %q:\n%swant:\n%s", c, pos, start, got, want)
+				}
 			}
 		}
 	}
@@ -152,6 +157,7 @@ var benchInputs = []struct{ name, unit string }{
 	{"cursor", "\x1b[12;40Hx\x1b[K\x1b[3A"},
 	{"utf8", "\u4e16\u754c\u3053\u3093\u306b\u3061\u306f "},
 	{"osc", "\x1b]8;;https://example.com/a/b/c\x1b\\link\x1b]8;;\x1b\\"},
+	{"clipboard", "\x1b]52;c;" + strings.Repeat("cGluYXgg", 512) + "\x1b\\"},
 }
 
 // Once the buffer for strings has grown, parsing must not allocate.
