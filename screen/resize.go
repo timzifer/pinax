@@ -116,6 +116,7 @@ func (s *Screen) setRows(g *grid, n int, pullRows bool) {
 		top := end - n
 		if g == &s.primary {
 			s.save(top)
+			s.marks = s.marks[:marksUpTo(s.marks, Pos{s.hist.end() + n - 1, MaxSize})]
 		}
 		for i := range rows {
 			copy(rows[i].cells, g.rows[top+i].cells)
