@@ -17,7 +17,7 @@ require (
 	github.com/timzifer/forma v0.2.0 // indirect
 	github.com/timzifer/forma/fonts v0.1.0 // indirect
 	github.com/timzifer/forma/raster v0.2.0 // indirect
-	github.com/timzifer/stilus v0.20.0 // indirect
+	github.com/timzifer/stilus v0.20.1 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 )
 
