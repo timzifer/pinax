@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"image"
 	"math"
+	"slices"
 
 	"github.com/timzifer/pinax/screen"
 	"github.com/timzifer/pinax/text"
@@ -63,16 +64,31 @@ func (r *Renderer) drawRow(dst *image.RGBA, y int) {
 	row := r.now[y*r.cols : (y+1)*r.cols]
 	cw, ch, pad := r.m.Width, r.m.Height, r.opt.Padding
 	area := image.Rect(pad, pad+y*ch, pad+r.cols*cw, pad+(y+1)*ch)
-	top := r.line(dst, area, 0)
-	for x := 0; x < len(row); {
-		from := x
-		for x++; x < len(row) && row[x].bg == row[from].bg; x++ {
+	images := r.nowImages[y]
+	if len(images) > 0 && slices.ContainsFunc(images, func(p part) bool { return p.z < screen.DeepImage }) {
+		// These are behind all backgrounds but the default one.
+		for i := range ch {
+			hline(r.line(dst, area, i), 0, len(row)*cw, r.margin)
 		}
-		hline(top, from*cw, x*cw, row[from].bg)
+		r.drawImages(dst, area, images, math.MinInt32, screen.DeepImage-1)
+		for x := range row {
+			if row[x].bg != r.margin {
+				r.fill(dst, area, x*cw, 0, (x+1)*cw, ch, row[x].bg)
+			}
+		}
+	} else {
+		top := r.line(dst, area, 0)
+		for x := 0; x < len(row); {
+			from := x
+			for x++; x < len(row) && row[x].bg == row[from].bg; x++ {
+			}
+			hline(top, from*cw, x*cw, row[from].bg)
+		}
+		for i := 1; i < ch; i++ {
+			copy(r.line(dst, area, i), top)
+		}
 	}
-	for i := 1; i < ch; i++ {
-		copy(r.line(dst, area, i), top)
-	}
+	r.drawImages(dst, area, images, screen.DeepImage, -1)
 	for x := range row {
 		if l := &row[x]; l.deco&decoUnderline != 0 {
 			r.underline(dst, area, x, l)
@@ -88,6 +104,7 @@ func (r *Renderer) drawRow(dst *image.RGBA, y int) {
 			r.decorate(dst, area, x, l)
 		}
 	}
+	r.drawImages(dst, area, images, 0, math.MaxInt32)
 }
 
 // blend draws g with its cell at x.

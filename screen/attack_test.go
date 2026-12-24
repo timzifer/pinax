@@ -27,6 +27,8 @@ var attacks = []struct{ name, in, want string }{
 	{"user-defined keys", "\x1bP0;1|17/69640a\x1b\\", ``},
 	{"iTerm2 variable report", "\x1b]1337;ReportVariable=cGF0aA==\a", ``},
 	{"kitty remote control", "\x1bP@kitty-cmd{\"cmd\":\"launch\"}\x1b\\", ``},
+	{"kitty graphics from a file", "\x1b_Gi=1,t=f,f=100;L2V0Yy9wYXNzd2Q=\x1b\\", ``},
+	{"kitty graphics query", "\x1b_Gi=1,a=q,s=1,v=1,f=24;AAAA\x1b\\", ``},
 	{"tmux passthrough", "\x1bPtmux;\x1b\x1b[21t\x1b\\", ``},
 	{"tmux control mode (CVE-2019-9535)", "\x1bP1000p%output %0 x\x1b\\", ``},
 
@@ -138,6 +140,7 @@ var replies = regexp.MustCompile(`^(` + strings.Join([]string{
 	`\x1bP0(\$r|\+r)\x1b\\`,                        // a question it does not know
 	`\x1bP1\$r[0-9;:]+(["* ]?[a-z|])\x1b\\`,        // a setting
 	`\x1bP1\+r[0-9A-F]+=[0-9A-F]+\x1b\\`,           // a capability
+	`\x1b_G[iIp=0-9,]+;(OK|E[A-Z]+:[a-z ]+)\x1b\\`, // about an image
 	`\x1b\][0-9;]+;rgb:[0-9a-f/]{14}(\x07|\x1b\\)`, // a colour
 }, `|`) + `)$`)
 
@@ -152,12 +155,15 @@ func FuzzReplies(f *testing.F) {
 	for _, q := range []string{
 		"\x1b[c\x1b[>c\x1b[=c\x1b[>q\x1b[5n\x1b[6n\x1b[?6n\x1b[?15n\x1b[?25n\x1b[?26n\x1b[?53n\x1b[?62n\x1b[?63;1n\x1b[?996n",
 		"\x1b[x\x1b[?1$p\x1b[4$p\x1b[?u\x1b[?4m\x1b[14t\x1b[16t\x1b[18t\x1b[?2048h\x1b[2$w\x1b[1$w\x1b[+T\x1bZ",
+		"\x1b_Gi=1,I=2;\x1b\\\x1b_GI=3,p=4,s=1,v=1,f=24;AAAA\x1b\\\x1b_Ga=p,i=9\x1b\\\x1b_Gi=1,t=f,s=1,v=1;L2E\x1b\\",
 		"\x1bP$qm\x1b\\\x1bP$q q\x1b\\\x1bP$q\"p\x1b\\\x1bP+q524742;544E\x1b\\\x1b]4;1;?;2;?\a\x1b]10;?;?;?\x1b\\",
 	} {
 		f.Add([]byte(q))
 	}
+	pics := policy.Default()
+	pics[policy.Image], pics[policy.ImageFile] = policy.Allow, policy.Allow
 	f.Fuzz(func(t *testing.T, in []byte) {
-		s := screen.New(screen.Options{Cols: 20, Rows: 5, CellWidth: 9, CellHeight: 18, Effect: func(e *screen.Effect) {
+		s := screen.New(screen.Options{Cols: 20, Rows: 5, CellWidth: 9, CellHeight: 18, Policy: pics, Effect: func(e *screen.Effect) {
 			switch e.Kind {
 			case screen.Reply:
 				if !replies.Match(e.Data) {

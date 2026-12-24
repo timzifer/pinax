@@ -1,5 +1,7 @@
 package screen
 
+import "image"
+
 // A Viewer shows a screen in another width, for someone who only looks at it:
 // a phone can read a session of 200 columns in 50, while the program goes on
 // with its own size. Lines are wrapped anew, also those that a program has
@@ -91,7 +93,40 @@ func (v *Viewer) Show(s *Screen, cols, rows, back int) *Screen {
 	if !seen {
 		o.modes.set(modeCursorVisible, false)
 	}
+	v.images(s)
 	return o
+}
+
+// images places the images of s in the view. They keep their rows, as the lines
+// under them are mostly empty, but those wider than the view get smaller.
+func (v *Viewer) images(s *Screen) {
+	o := v.out
+	o.g.places = o.g.places[:0]
+	base := s.hist.end() - s.rowBase(s.g)
+	for _, p := range s.g.places {
+		if p.virtual {
+			o.g.places = append(o.g.places, p)
+			continue
+		}
+		row := base + p.row
+		for y := range o.rows {
+			from := v.from[y*(v.cols+1)]
+			if from.Row < row+p.top || from.Row >= row+p.bottom {
+				continue
+			}
+			p.row = o.rowBase(o.g) + y - (from.Row - row)
+			if p.cols > v.cols {
+				scale := func(n int) int { return int(int64(n) * int64(v.cols) / int64(p.cols)) }
+				p.dst = image.Rect(scale(p.dst.Min.X), scale(p.dst.Min.Y), max(scale(p.dst.Max.X), 1), max(scale(p.dst.Max.Y), 1))
+				p.cols, p.bottom = v.cols, min(p.bottom, ceilDiv(p.dst.Max.Y, p.cell.Y))
+			}
+			p.col = min(p.col, v.cols-p.cols)
+			if p.top < p.bottom && !p.dst.Empty() {
+				o.g.places = append(o.g.places, p)
+			}
+			break
+		}
+	}
 }
 
 // Back returns the number of rows the view is before the end of the text.

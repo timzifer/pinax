@@ -21,12 +21,12 @@ import (
 )
 
 // Magic is what a recording starts with. docs/formats.md describes the rest.
-const Magic = "pinax recording 1\n"
+const Magic = "pinax recording 2\n"
 
 // Kind is the type of an Event.
 type Kind byte
 
-// The kinds of events. The last three are for the player only.
+// The kinds of events. The last four are for the player only.
 const (
 	// Output is output of the program, in Data.
 	Output Kind = 'o'
@@ -42,6 +42,7 @@ const (
 
 	keyframe  Kind = 'k'
 	decisions Kind = 'd'
+	file      Kind = 'f'
 	header    Kind = 'p'
 )
 
@@ -69,7 +70,8 @@ type Recorder struct {
 	w      io.Writer
 	opt    Options
 	s      *screen.Screen
-	asked  *asker // nil if the policy is in the header
+	asked  *asker   // nil if the policy is in the header
+	files  [][]byte // read during the event
 	err    error
 	last   time.Duration
 	since  int // output since the last snapshot
@@ -114,6 +116,18 @@ func New(w io.Writer, so screen.Options, o Options) (*Recorder, error) {
 		r.asked = &asker{policy: so.Policy}
 		so.Policy = r.asked
 	}
+	if read := so.ImageFile; read != nil {
+		// The content is part of the session: the file may be another one later.
+		so.ImageFile = func(f screen.ImageFile) ([]byte, error) {
+			b, err := read(f)
+			if err != nil || len(b) > f.Max {
+				r.files = append(r.files, []byte{0})
+				return nil, errFile
+			}
+			r.files = append(r.files, append([]byte{1}, b...))
+			return b, nil
+		}
+	}
 	if o.Snapshot != nil {
 		s, err := screen.Restore(o.Snapshot, so)
 		if err != nil {
@@ -129,7 +143,7 @@ func New(w io.Writer, so screen.Options, o Options) (*Recorder, error) {
 	cols, rows := r.s.Size()
 	b := appendBytes(nil, []byte(uni.Version))
 	u := so.Budgets
-	for _, v := range []int{cols, rows, u.String, u.Styles, u.Clusters, u.ClusterBytes, u.Links, u.LinkBytes, u.Scrollback, so.CellWidth, so.CellHeight} {
+	for _, v := range []int{cols, rows, u.String, u.Styles, u.Clusters, u.ClusterBytes, u.Links, u.LinkBytes, u.Scrollback, u.ImageBytes, u.Images, u.Placements, so.CellWidth, so.CellHeight} {
 		b = binary.AppendVarint(b, int64(v))
 	}
 	for _, c := range so.Colors {
@@ -178,8 +192,15 @@ func (r *Recorder) frame(k Kind, data []byte) {
 	}
 }
 
-// decided writes what the policy has decided during the event that follows.
+var errFile = errors.New("record: the file was not read")
+
+// decided writes what the policy has decided during the event that follows, and
+// the files that were read.
 func (r *Recorder) decided() {
+	for _, b := range r.files {
+		r.frame(file, b)
+	}
+	r.files = nil
 	if r.asked != nil && len(r.asked.made) > 0 {
 		r.frame(decisions, r.asked.made)
 		r.asked.made = r.asked.made[:0]

@@ -9,6 +9,7 @@ import (
 	"image"
 	"image/color"
 	"runtime"
+	"slices"
 	"sync"
 	"unicode/utf8"
 
@@ -72,6 +73,9 @@ type Renderer struct {
 	colors     [259]uint32
 	cols, rows int
 	now, last  []look
+	nowImages  [][]part // by row; nil if there are none at all
+	lastImages [][]part
+	images     []screen.ImagePart
 	drawn      bool // last holds a frame
 	margin     uint32
 	dirty      []bool
@@ -154,6 +158,7 @@ func (r *Renderer) Draw(dst *image.RGBA, s *screen.Screen, v View) image.Rectang
 		r.cols, r.rows, r.drawn = cols, rows, false
 		r.now, r.last = make([]look, cols*rows), make([]look, cols*rows)
 		r.dirty = make([]bool, rows)
+		r.nowImages, r.lastImages = make([][]part, rows), make([][]part, rows)
 	}
 	if r.bytes > maxGlyphs {
 		r.glyphs, r.joined, r.bytes = map[key]*text.Image{}, map[key][]*text.Image{}, 0
@@ -171,7 +176,7 @@ func (r *Renderer) Draw(dst *image.RGBA, s *screen.Screen, v View) image.Rectang
 	pad, first := r.opt.Padding, dst.Rect.Min
 	n := 0
 	for y := range rows {
-		r.dirty[y] = !r.drawn || !equal(r.now[y*cols:(y+1)*cols], r.last[y*cols:(y+1)*cols])
+		r.dirty[y] = !r.drawn || !equal(r.now[y*cols:(y+1)*cols], r.last[y*cols:(y+1)*cols]) || !slices.Equal(r.nowImages[y], r.lastImages[y])
 		if r.dirty[y] {
 			n++
 			changed = changed.Union(image.Rect(pad, pad+y*r.m.Height, pad+cols*r.m.Width, pad+(y+1)*r.m.Height))
@@ -188,6 +193,7 @@ func (r *Renderer) Draw(dst *image.RGBA, s *screen.Screen, v View) image.Rectang
 		wg.Wait()
 	}
 	r.now, r.last = r.last, r.now
+	r.nowImages, r.lastImages = r.lastImages, r.nowImages
 	r.drawn = true
 	return changed.Add(first)
 }
@@ -259,6 +265,8 @@ func (r *Renderer) look(s *screen.Screen, v View) {
 	marks := v.Marks
 
 	for y := range r.rows {
+		clear(r.nowImages[y])
+		r.nowImages[y] = r.parts(s, top+y, r.nowImages[y][:0])
 		cells, _ := s.Line(top + y)
 		out := r.now[y*r.cols : (y+1)*r.cols]
 		selLo, selHi := v.Selection.Columns(top+y, r.cols)
@@ -480,6 +488,9 @@ func (r *Renderer) glyph(s *screen.Screen, c screen.Cell, attr screen.Attr) *tex
 		return g
 	}
 	first, n := utf8.DecodeRune(r.buf)
+	if first == screen.Placeholder {
+		return nil
+	}
 	k := key{string(r.buf), st, uint8(cells)}
 	var g *text.Image
 	if n == len(r.buf) && cells == 1 {

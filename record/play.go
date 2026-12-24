@@ -46,6 +46,8 @@ type PlayOptions struct {
 	// MaxScrollback is the largest scrollback budget in bytes. The default is
 	// 256 MiB.
 	MaxScrollback int
+	// MaxImages is the largest budget for images in bytes. The default is 256 MiB.
+	MaxImages int
 	// MaxEvent is the size of the largest event in bytes, which is a snapshot.
 	// The default is 256 MiB.
 	MaxEvent int
@@ -57,12 +59,13 @@ type PlayOptions struct {
 // A Player plays a recording. It must not be used by several goroutines at
 // once.
 type Player struct {
-	r    io.ReaderAt
-	size int64 // up to the end of the last whole event
-	opt  PlayOptions
-	so   screen.Options
-	s    *screen.Screen
-	told *teller // nil if the policy is in the header
+	r     io.ReaderAt
+	size  int64 // up to the end of the last whole event
+	opt   PlayOptions
+	so    screen.Options
+	s     *screen.Screen
+	told  *teller  // nil if the policy is in the header
+	files [][]byte // for the next event
 
 	start     int64 // of the first event
 	at        int64 // of the next event
@@ -112,6 +115,7 @@ func Open(r io.ReaderAt, size int64, o PlayOptions) (*Player, error) {
 	}
 	def(&o.MaxCells, 1<<20)
 	def(&o.MaxScrollback, 256<<20)
+	def(&o.MaxImages, 256<<20)
 	def(&o.MaxEvent, 256<<20)
 	p := &Player{r: r, size: size, opt: o}
 	p.jump(0)
@@ -257,7 +261,7 @@ func (p *Player) header(b []byte) error {
 		return ErrVersion
 	}
 	o, u := &p.so, &p.so.Budgets
-	for _, f := range []*int{&o.Cols, &o.Rows, &u.String, &u.Styles, &u.Clusters, &u.ClusterBytes, &u.Links, &u.LinkBytes, &u.Scrollback, &o.CellWidth, &o.CellHeight} {
+	for _, f := range []*int{&o.Cols, &o.Rows, &u.String, &u.Styles, &u.Clusters, &u.ClusterBytes, &u.Links, &u.LinkBytes, &u.Scrollback, &u.ImageBytes, &u.Images, &u.Placements, &o.CellWidth, &o.CellHeight} {
 		v, n := binary.Varint(b)
 		if n <= 0 || v < math.MinInt32 || v > math.MaxInt32 {
 			return ErrFormat
@@ -288,9 +292,24 @@ func (p *Player) header(b []byte) error {
 	if bad || len(b) > 0 || o.Cols < 1 || o.Rows < 1 || o.CellWidth < 0 || o.CellHeight < 0 || o.CellWidth > 1<<16 || o.CellHeight > 1<<16 {
 		return ErrFormat
 	}
+	images := u.ImageBytes
+	if images <= 0 {
+		images = screen.DefaultImageBytes
+	}
 	const most = 16 << 20
-	if !p.fits(o.Cols, o.Rows) || u.Scrollback > p.opt.MaxScrollback || max(u.String, u.ClusterBytes, u.LinkBytes) > most || max(u.Styles, u.Clusters, u.Links) > most {
+	if !p.fits(o.Cols, o.Rows) || u.Scrollback > p.opt.MaxScrollback || max(u.String, u.ClusterBytes, u.LinkBytes) > most || max(u.Styles, u.Clusters, u.Links, u.Images, u.Placements) > most || images > p.opt.MaxImages {
 		return ErrLimit
+	}
+	o.ImageFile = func(screen.ImageFile) ([]byte, error) {
+		if len(p.files) == 0 {
+			return nil, errFile
+		}
+		b := p.files[0]
+		p.files = p.files[1:]
+		if b[0] == 0 {
+			return nil, errFile
+		}
+		return b[1:], nil
 	}
 	o.Effect = func(e *screen.Effect) {
 		if p.opt.Effect != nil && !p.mute {
@@ -343,6 +362,7 @@ func (p *Player) rewind() error {
 	if p.told != nil {
 		p.told.made = nil
 	}
+	p.files = nil
 	if len(p.keys) > 0 && p.keys[0].at == p.start {
 		return p.load(p.keys[0]) // it did not begin with an empty screen
 	}
@@ -352,7 +372,7 @@ func (p *Player) rewind() error {
 // load goes to a snapshot.
 func (p *Player) load(k key) error {
 	p.jump(k.at)
-	p.now = k.before
+	p.now, p.files = k.before, nil
 	_, dt, n, err := p.head()
 	if err != nil {
 		return noEOF(err)
@@ -446,6 +466,7 @@ func (p *Player) step() (e Event, ok bool, err error) {
 	switch k {
 	case Output:
 		p.s.Write(b)
+		p.files = nil
 	case Resize:
 		cols, i := binary.Uvarint(b)
 		rows, j := binary.Uvarint(b[max(i, 0):])
@@ -461,6 +482,11 @@ func (p *Player) step() (e Event, ok bool, err error) {
 		if d := p.s.Digest(); string(d[:]) != string(b) {
 			return e, true, ErrDigest
 		}
+	case file:
+		if len(b) == 0 {
+			return Event{}, false, ErrFormat
+		}
+		p.files = append(p.files, append([]byte(nil), b...))
 	case decisions:
 		if p.told != nil {
 			p.told.made = append([]byte(nil), b...)
