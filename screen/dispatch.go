@@ -544,6 +544,8 @@ func (v *vt) String(q *parse.String) {
 		s.reportSetting(string(q.Data))
 	case q.Kind == parse.DCS && q.Header.Final == 'q' && string(q.Header.Inter) == "+":
 		s.reportCapability(string(q.Data))
+	case q.Kind == parse.APC && len(q.Data) > 0 && q.Data[0] == 'G':
+		s.graphics(q.Data[1:])
 	}
 }
 

@@ -3,8 +3,10 @@ package pdf_test
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"flag"
 	"fmt"
+	"image"
 	"os"
 	"strings"
 	"testing"
@@ -12,6 +14,7 @@ import (
 	"github.com/timzifer/cera"
 	"github.com/timzifer/pinax/export/pdf"
 	"github.com/timzifer/pinax/fonts"
+	"github.com/timzifer/pinax/policy"
 	"github.com/timzifer/pinax/render"
 	"github.com/timzifer/pinax/screen"
 )
@@ -130,3 +133,36 @@ func TestWide(t *testing.T) {
 type writer struct{ s *screen.Screen }
 
 func (w writer) Write(b []byte) (int, error) { w.s.Write(b); return len(b), nil }
+
+func TestImages(t *testing.T) {
+	p := policy.Default()
+	p[policy.Image] = policy.Allow
+	s := screen.New(screen.Options{Cols: 40, Rows: 10, CellWidth: 10, CellHeight: 20, Policy: p})
+	red := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{255, 0, 0}, 40*40))
+	s.Write([]byte("above\r\n\x1b_Ga=T,i=1,f=24,s=40,v=40;" + red + "\x1b\\\r\nbelow\r\n" +
+		"\x1b_Ga=p,U=1,i=1,c=4,r=1,q=2\x1b\\[\x1b[38;5;1m\U0010EEEE\u0305\u0305\U0010EEEE\x1b[m]"))
+	d, _ := write(t, s, pdf.Options{})
+	if text := pageText(t, d, 0); !strings.Contains(text, "below") || strings.Contains(text, "\U0010EEEE") {
+		t.Errorf("%q", text)
+	}
+	page, err := d.Page(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	img := image.NewRGBA(page.Bounds(1))
+	if err := page.Render(context.Background(), img, cera.RenderOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	// 4 of 40 columns and 2 rows, from the second row on.
+	n := 0
+	for y := range img.Bounds().Dy() {
+		for x := range img.Bounds().Dx() {
+			if r, g, _, _ := img.At(x, y).RGBA(); r > 0xF000 && g < 0x1000 {
+				n++
+			}
+		}
+	}
+	if n < 24*20 || n > 24*40 {
+		t.Error(n, "red pixels")
+	}
+}

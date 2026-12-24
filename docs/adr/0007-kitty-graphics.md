@@ -1,6 +1,6 @@
 # 0007: Images with the kitty graphics protocol, and files only through the host
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-24
 
 ## Context
@@ -39,8 +39,8 @@ size and whether the file is temporary. The host returns the bytes or refuses. W
 - The bytes, or the refusal, are recorded before the event that asked for them, as the decisions of a policy that is code
   are (`d`). Replay uses them and calls no function.
 - All failures give the program the same error. The host can log the real one.
-- A helper for hosts, in a package of its own, reads only regular files in directories the host names, up to a limit. It
-  checks the opened file and not only the path, so that a link swapped in between does not help. It deletes a temporary file
+- `imagefile`, a helper for hosts, reads only regular files in directories the host names, up to a limit. It
+  opens them through `os.Root`, so that a link out of the directory does not help, not even one swapped in between. It deletes a temporary file
   only under the protocol's conditions: in a known temporary directory, with `tty-graphics-protocol` in the path.
 - Shared memory is refused. It needs system calls for each platform, and programs can use the other ways.
 
@@ -49,7 +49,7 @@ that they move with the text on scrolling and reflow, and go with their row when
 placeholders are ordinary cells, which `render` replaces with their part of the image. They come early, as they work
 in programs that know nothing of images, such as tmux.
 
-**Budgets.** New ones for the bytes of decoded images, the number of images and the number of placements. The size in the header
+**Budgets.** New ones for the bytes of decoded images (64 MiB), the number of images and the number of placements (1024 each). The size in the header
 of a PNG, or in the command, is checked before anything is decoded, and decompression stops at the size announced. Over
 the budget, the oldest images go first, those without a placement before all others.
 
@@ -58,7 +58,8 @@ the budget, the oldest images go first, those without a placement before all oth
 **Size of a cell.** Without `CellWidth` and `CellHeight`, images are off, as their size in cells is not known.
 
 **Formats.** All three get version 2. The visible screen, and so the digest, holds each visible placement with the SHA-256 of the
-decoded pixels. The snapshot holds the images. The recording gets a kind for the content of files; its version has to change as
+decoded pixels. The snapshot holds the images, with their pixels. A recorder makes the
+next snapshot only after eight times its size in output, so that images that stay do not fill a recording. The recording gets a kind for the content of files; its version has to change as
 well, since old readers skip kinds they do not know and would replay something else.
 
 **Dependencies.** None; `image/png` and `compress/zlib` are in the standard library.
@@ -77,9 +78,12 @@ well, since old readers skip kinds they do not know and would replay something e
 - Programs that send images only through shared memory show none.
 - Recordings with files hold their content. Hosts that turn on `ImageFile` should say so to their users.
 
+- Images keep their size in cells when the width of the screen changes, and move with the cell they were placed at. An
+  image goes on a change of the width if the scrollback has dropped its first row. A `Viewer` makes images smaller that are
+  wider than its view.
+- The parts of the protocol that are missing get an error, so that programs notice.
+
 ## Open questions
 
-- Snapshots are taken often in a recording. Whether each one repeats all images, or refers to an earlier copy, is to be
-  measured in step 1. A snapshot that moves to another process has to be complete in any case.
-- What happens to images on a change of the size, compared with kitty and Ghostty, and whether the interface of
-  libghostty-vt that the tests use shows images at all. If not, another reference is needed.
+- The model follows the text of the protocol. It has not been compared with kitty or Ghostty yet, as the text was. Whether
+  the interface of libghostty-vt that the tests use shows images has to be found out.

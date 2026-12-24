@@ -116,6 +116,11 @@ func FuzzRestore(f *testing.F) {
 		s.Write([]byte(busy[:n]))
 		f.Add(s.AppendSnapshot(nil))
 	}
+	pics := opt
+	pics.CellWidth, pics.CellHeight, pics.Policy = 10, 20, images()
+	s := New(pics)
+	s.Write([]byte(rgb("a=T,i=1", 12, 30) + rgb("a=T,U=1,i=2,c=2,r=2", 2, 2) + "\x1b_Gi=3,s=9,v=9,m=1;AAAA\x1b\\"))
+	f.Add(s.AppendSnapshot(nil))
 	f.Fuzz(func(t *testing.T, b []byte) { use(t, b, opt) })
 }
 
