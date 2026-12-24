@@ -2,7 +2,7 @@
 FUZZTIME ?= 10s
 GHOSTTY_IMAGE := pinax-oracle-ghostty:1.4.0
 
-.PHONY: check test wasm fuzz bench oracle corpus xterm esctest conformance compare generate
+.PHONY: check test wasm fuzz bench bench-allocs oracle corpus xterm esctest conformance compare generate
 
 check: test wasm conformance ## all that must pass before a merge
 
@@ -33,6 +33,9 @@ fuzz:
 bench:
 	go test ./... -run '^$$' -bench .
 	GOEXPERIMENT=simd go test ./vec ./parse ./render -run '^$$' -bench .
+
+bench-allocs: ## the table of allocations in the README
+	go test ./parse ./screen -p 1 -run '^$$' -bench '^Benchmark(Parse|Steady)$$' -benchtime 500x
 
 oracle: ## build the containers the comparisons run in
 	docker build -t $(GHOSTTY_IMAGE) conformance/ghostty

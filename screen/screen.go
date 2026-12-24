@@ -98,12 +98,13 @@ const (
 	Marked
 )
 
-// An Effect is something the model asks of its host.
+// An Effect is something the model asks of its host. It is valid only during the
+// call: the Screen uses the same one again.
 type Effect struct {
 	Kind EffectKind
 	// Ask is set if the policy leaves the decision to the host.
 	Ask bool
-	// Title and Data depend on Kind. They are valid only during the call.
+	// Title and Data depend on Kind. Their bytes are valid only during the call.
 	Title, Data []byte
 }
 
@@ -223,7 +224,8 @@ type Screen struct {
 	penOK          bool
 	recent         [1 << recentBits]uint32 // indices of styles, by hash
 
-	buf []byte
+	buf   []byte
+	event Effect // the one that Options.Effect is called with
 }
 
 // New returns an empty screen.

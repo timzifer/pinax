@@ -215,7 +215,7 @@ func (s *Screen) checksum(q *parse.Sequence) {
 			}
 		}
 	}
-	s.effect(&Effect{Kind: Reply, Data: fmt.Appendf(nil, "\x1bP%d!~%04X\x1b\\", q.Param(0, 0), -sum)})
+	s.effect(Effect{Kind: Reply, Data: fmt.Appendf(nil, "\x1bP%d!~%04X\x1b\\", q.Param(0, 0), -sum)})
 }
 
 // reportStyle is XTREPORTSGR: the attributes that all cells of a rectangle
@@ -244,5 +244,5 @@ func (s *Screen) reportStyle(q *parse.Sequence) {
 			}
 		}
 	}
-	s.effect(&Effect{Kind: Reply, Data: []byte("\x1b[" + common.sgr() + "m")})
+	s.effect(Effect{Kind: Reply, Data: []byte("\x1b[" + common.sgr() + "m")})
 }
