@@ -34,5 +34,3 @@ pixel grid (`render/box.go`), so that they meet at any size.
   host and not from what runs in the terminal.
 - The built-in font is JetBrains Mono (OFL), without emoji and CJK. Hosts pass more fonts as fallbacks. A colour emoji
   font would add 5 to 10 MB to every program.
-- Where contours of opposite direction meet inside of a pixel, stilus leaves a faint line (timzifer/stilus#84). Only the
-  test font does this.
