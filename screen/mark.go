@@ -132,12 +132,16 @@ func (s *Screen) eraseMarks(y, x int) {
 	if s.Alternate() {
 		return
 	}
-	from := Pos{s.hist.end() + y, x}
-	n := len(s.marks)
-	for n > 0 && from.Before(s.marks[n-1].Pos) {
+	s.marks = s.marks[:marksUpTo(s.marks, Pos{s.hist.end() + y, x})]
+}
+
+// marksUpTo returns the number of marks that are not after p.
+func marksUpTo(marks []Mark, p Pos) int {
+	n := len(marks)
+	for n > 0 && p.Before(marks[n-1].Pos) {
 		n--
 	}
-	s.marks = s.marks[:n]
+	return n
 }
 
 // follow moves the marks of a row through a reflow. Those up to column x are now
