@@ -1,6 +1,6 @@
 # 0003: Fonts are read and shaped by go-text/typesetting
 
-- Status: accepted
+- Status: replaced by [0005](0005-forma.md) as to go-text; the rest still holds
 - Date: 2026-12-22
 
 ## Context
