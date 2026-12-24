@@ -21,7 +21,8 @@ PDF: the quality of the best native engine, with nothing but `go get`.
 The baseline that earns that place:
 
 - Pure Go, `CGO_ENABLED=0`, every GOOS/GOARCH including `js/wasm` and `wasip1`.
-- No allocations in steady state; every bound on work and memory is a budget the caller can set.
+- Zero-allocation parsing and steady-state screen updates with warmed caches (the README says what that covers);
+  every bound on work and memory is a budget the caller can set.
 - Hostile input is the normal case. Damaged or malicious input changes less on the screen. It never panics, never
   grows memory past its budget and never blocks.
 - Correctness is measured and published: differential fuzzing against libghostty-vt, vttest, esctest and a corpus of

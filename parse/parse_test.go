@@ -146,14 +146,33 @@ func (d *discard) Esc([]byte, byte) { d.n++ }
 func (d *discard) CSI(s *Sequence)  { d.n++ }
 func (d *discard) String(s *String) { d.n++ }
 
+var benchInputs = []struct{ name, unit string }{
+	{"plain", "The quick brown fox jumps over the lazy dog and runs off to the end of line.\r\n"},
+	{"sgr", "\x1b[38;2;10;20;30mab\x1b[1;4mcd\x1b[0m "},
+	{"cursor", "\x1b[12;40Hx\x1b[K\x1b[3A"},
+	{"utf8", "\u4e16\u754c\u3053\u3093\u306b\u3061\u306f "},
+	{"osc", "\x1b]8;;https://example.com/a/b/c\x1b\\link\x1b]8;;\x1b\\"},
+}
+
+// Once the buffer for strings has grown, parsing must not allocate.
+func TestNoAllocs(t *testing.T) {
+	for _, c := range benchInputs {
+		in := bytes.Repeat([]byte(c.unit), 8<<10/len(c.unit))
+		p := New(&discard{}, 0)
+		p.Write(in)
+		// One run of many writes, as AllocsPerRun rounds its mean down.
+		if n := testing.AllocsPerRun(1, func() {
+			for range 100 {
+				p.Write(in)
+			}
+		}); n != 0 {
+			t.Errorf("%s: %v allocations in 100 writes", c.name, n)
+		}
+	}
+}
+
 func BenchmarkParse(b *testing.B) {
-	for _, bc := range []struct{ name, unit string }{
-		{"plain", "The quick brown fox jumps over the lazy dog and runs off to the end of line.\r\n"},
-		{"sgr", "\x1b[38;2;10;20;30mab\x1b[1;4mcd\x1b[0m "},
-		{"cursor", "\x1b[12;40Hx\x1b[K\x1b[3A"},
-		{"utf8", "\u4e16\u754c\u3053\u3093\u306b\u3061\u306f "},
-		{"osc", "\x1b]8;;https://example.com/a/b/c\x1b\\link\x1b]8;;\x1b\\"},
-	} {
+	for _, bc := range benchInputs {
 		b.Run(bc.name, func(b *testing.B) {
 			in := bytes.Repeat([]byte(bc.unit), 64<<10/len(bc.unit))
 			p := New(&discard{}, 0)

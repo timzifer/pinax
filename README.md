@@ -5,8 +5,8 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/timzifer/pinax.svg)](https://pkg.go.dev/github.com/timzifer/pinax)
 
 A terminal emulator core in pure Go: parser, screen model, input encoding, recording and a renderer to pixels,
-PNG, GIF and PDF. No cgo, every GOOS/GOARCH including WebAssembly, no allocations in steady state, every bound on
-work and memory budgeted.
+PNG, GIF and PDF. No cgo, every GOOS/GOARCH including WebAssembly, every bound on work and memory budgeted.
+Zero-allocation parsing and steady-state screen updates with warmed caches ([what that covers](#allocations)).
 
 > **Status: in development.** There is no release yet, and the API may still change. The terminal model and the renderer work: parser, screen, scrollback, reflow, grapheme
 > clusters, selection, search, drawing to pixels and PNG, exact recording, input, the policy, blocks of commands, GIF
@@ -140,6 +140,27 @@ A frame of 1920×1080 pixels full of text, at 16 pixels per em, on an Apple M5:
 |---|---|---|---|
 | everything | 0.72 ms | 0.26 ms | 1.6 ms |
 | one line changed | 0.06 ms | 0.06 ms | 0.36 ms |
+
+## Allocations
+
+Zero-allocation parsing and steady-state screen updates with warmed caches. Warm means that the parser's buffer has
+grown to the longest string, the screen's tables know the styles, clusters and links in use, and the scrollback has used up
+its budget. Until then, these structures grow.
+
+| 64 KiB of output, warm | benchmark | B/op | allocs/op |
+|---|---|---|---|
+| parser alone: text, UTF-8, SGR, cursor, OSC | `BenchmarkParse` | 0 | 0 |
+| screen, scrolling: text, SGR, wide and combining characters, clusters | `BenchmarkSteady` | 0 | 0 |
+| hyperlinks, titles and their stack, the bell, directory, notifications, writing the clipboard, marks of commands | `BenchmarkSteady` | 0 | 0 |
+| screen, in place: cursor, erase, insert, delete, margins, alternate screen | `BenchmarkSteady` | 0 | 0 |
+
+`make bench-allocs` measures this again, with a fixed number of rounds. `TestNoAllocs` and `TestSteady` fail at a single
+allocation in 100 writes of the same kinds of output.
+
+Not covered, as these allocate on a warm screen too: a style, cluster or link that is new, replies to queries, the
+command line in a mark (`cmdline_url` in OSC 133), a full reset, a change of the size, and output with so many distinct
+styles, clusters or links that a table is full and has to be cleaned up. What `Options.Effect` does is up to the host. `BenchmarkWrite` starts with an almost empty scrollback, so its B/op includes
+the growth of the scrollback.
 
 ## Correctness
 
