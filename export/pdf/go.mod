@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	github.com/timzifer/cera v0.15.1-0.20261224071001-132677982e59
-	github.com/timzifer/pinax v0.0.0
+	github.com/timzifer/pinax v0.1.0
 	golang.org/x/text v0.45.0
 )
 
@@ -17,7 +17,7 @@ require (
 	github.com/timzifer/forma v0.2.0 // indirect
 	github.com/timzifer/forma/fonts v0.1.0 // indirect
 	github.com/timzifer/forma/raster v0.2.0 // indirect
-	github.com/timzifer/stilus v0.20.0 // indirect
+	github.com/timzifer/stilus v0.20.1 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 )
 

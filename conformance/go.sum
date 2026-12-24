@@ -4,5 +4,5 @@ github.com/timzifer/forma v0.2.0 h1:Z+7j+tfPRYDeZP1fKolnHf+ITno+Ud64T1R134jmjug=
 github.com/timzifer/forma v0.2.0/go.mod h1:aFyF3z0z89vUVBSEA4FL5vkk/GVd9aZXqS3CRjwv/y0=
 github.com/timzifer/forma/raster v0.2.0 h1:bWvhkbHsRCn1MEqF1NQ0feCsS5gV+Wc3HX86YyZr/a4=
 github.com/timzifer/forma/raster v0.2.0/go.mod h1:DxFI84w0x9s1hHmhVbjUPI5mRHeU44Hq3ZyoWJ19/Xs=
-github.com/timzifer/stilus v0.20.0 h1:GsqwnnwdoHqtNvEgHnvIiekAiKrrQqpujfjWBKZwTng=
-github.com/timzifer/stilus v0.20.0/go.mod h1:J8uybarHVrCcMUgRwrEkZOw5USCYqbIcfqjTGm2pB2o=
+github.com/timzifer/stilus v0.20.1 h1:Iwg1qvroON91SMS3Ic2WtkE2j2jZtoYRC5JMW4L+j2s=
+github.com/timzifer/stilus v0.20.1/go.mod h1:J8uybarHVrCcMUgRwrEkZOw5USCYqbIcfqjTGm2pB2o=

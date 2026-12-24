@@ -10,7 +10,7 @@ require (
 	charm.land/lipgloss/v2 v2.1.1
 	github.com/charmbracelet/colorprofile v0.4.3
 	github.com/creack/pty v1.1.24
-	github.com/timzifer/pinax v0.0.0-00010101000000-000000000000
+	github.com/timzifer/pinax v0.1.0
 )
 
 require (
@@ -30,7 +30,7 @@ require (
 	github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06 // indirect
 	github.com/timzifer/forma v0.2.0 // indirect
 	github.com/timzifer/forma/raster v0.2.0 // indirect
-	github.com/timzifer/stilus v0.20.0 // indirect
+	github.com/timzifer/stilus v0.20.1 // indirect
 	github.com/xo/terminfo v1.0.0 // indirect
 	golang.org/x/sync v0.22.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect

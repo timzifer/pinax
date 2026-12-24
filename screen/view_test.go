@@ -165,3 +165,19 @@ func BenchmarkViewer(b *testing.B) {
 		v.Show(s, 50, 80, 0)
 	}
 }
+
+// Empty rows that go when the screen gets lower take their marks along.
+func TestMarksOfLostRows(t *testing.T) {
+	for _, alternate := range []string{"", "\x1b[?1049h"} {
+		opt := Options{Cols: 8, Rows: 6}
+		s := New(opt)
+		s.Write([]byte("\x1b]133;C\ax\r\n\r\n\x1b]133;D\a\x1b[H" + alternate))
+		s.Resize(8, 1)
+		if m := s.Marks(); len(m) != 1 || m[0].Kind != OutputStart {
+			t.Errorf("marks %v", m)
+		}
+		if _, err := Restore(s.AppendSnapshot(nil), opt); err != nil {
+			t.Error(err)
+		}
+	}
+}
