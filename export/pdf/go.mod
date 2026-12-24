@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	github.com/timzifer/cera v0.15.1-0.20261224071001-132677982e59
-	github.com/timzifer/pinax v0.0.0
+	github.com/timzifer/pinax v0.1.0
 	golang.org/x/text v0.45.0
 )
 

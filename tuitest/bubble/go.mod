@@ -10,7 +10,7 @@ require (
 	charm.land/lipgloss/v2 v2.1.1
 	github.com/charmbracelet/colorprofile v0.4.3
 	github.com/creack/pty v1.1.24
-	github.com/timzifer/pinax v0.0.0-00010101000000-000000000000
+	github.com/timzifer/pinax v0.1.0
 )
 
 require (
