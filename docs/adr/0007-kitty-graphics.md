@@ -83,7 +83,8 @@ well, since old readers skip kinds they do not know and would replay something e
   wider than its view.
 - The parts of the protocol that are missing get an error, so that programs notice.
 
-## Open questions
+## Comparison
 
-- The model follows the text of the protocol. It has not been compared with kitty or Ghostty yet, as the text was. Whether
-  the interface of libghostty-vt that the tests use shows images has to be found out.
+The model was written from the text of the protocol, and compared with kitty and Ghostty after v0.2.0. This showed that clearing
+the screen also forgets images that nothing shows, that images stay when lines are inserted or deleted, and that some
+errors are none. What is left is in [deviations.md](../deviations.md).

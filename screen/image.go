@@ -161,6 +161,10 @@ func parseImageKeys(b []byte) (k imageKeys, ok bool) {
 				return k, false
 			}
 			n = uint32(v[0])
+			// kitty and Ghostty do not answer a command they cannot read.
+			if known, ok := map[byte]string{'a': "tTqpdfac", 't': "dfts", 'o': "z"}[part[0]]; ok && !strings.Contains(known, v) {
+				return k, false
+			}
 		case 'z', 'H', 'V':
 			s, err := strconv.ParseInt(v, 10, 32)
 			if err != nil {
@@ -236,6 +240,7 @@ func (s *Screen) graphics(b []byte) {
 		s.imageReply(&k, img, err)
 	case 'd':
 		s.deleteImages(&k)
+	case 'a': // to control an animation, which has no answer
 	default:
 		s.imageReply(&k, nil, imageUnsupported)
 	}
@@ -332,7 +337,10 @@ func (s *Screen) decodeImage(k *imageKeys, data []byte) (*Image, imageError) {
 		}
 		return imageOK
 	}
-	format := k.or('f', 32)
+	format := k.get('f')
+	if format == 0 {
+		format = 32
+	}
 	w, h, want := 0, 0, most
 	switch format {
 	case 24, 32:
@@ -363,13 +371,14 @@ func (s *Screen) decodeImage(k *imageKeys, data []byte) (*Image, imageError) {
 		if err != nil {
 			return nil, imageInvalid
 		}
-		// What follows the pixels does not matter, but a PNG that goes on beyond
-		// the budget is too large.
 		if data, err = io.ReadAll(io.LimitReader(z, int64(want)+1)); err != nil && len(data) < want {
 			return nil, imageInvalid
 		}
-		if format == 100 && len(data) > want {
-			return nil, imageTooLarge
+		if len(data) > want {
+			if format == 100 { // beyond the budget
+				return nil, imageTooLarge
+			}
+			return nil, imageInvalid
 		}
 	default:
 		return nil, imageInvalid
@@ -393,6 +402,10 @@ func (s *Screen) decodeImage(k *imageKeys, data []byte) (*Image, imageError) {
 	}
 	if len(data) < want {
 		return nil, imageShort
+	}
+	// kitty lets a few bytes too many pass, Ghostty none. A file may go on.
+	if len(data) > want+10 && k.or('t', 'd') == 'd' {
+		return nil, imageTooLarge
 	}
 	pix := make([]byte, 4*w*h)
 	if format == 24 {
@@ -541,10 +554,7 @@ func (s *Screen) place(img *Image, k *imageKeys) imageError {
 		p.id = k.get('p')
 	}
 
-	if k.get('x') >= uint32(img.w) || k.get('y') >= uint32(img.h) {
-		return imageInvalid
-	}
-	x, y := int(k.get('x')), int(k.get('y'))
+	x, y := int(min(k.get('x'), uint32(img.w))), int(min(k.get('y'), uint32(img.h)))
 	sw, sh := img.w-x, img.h-y
 	if w := k.get('w'); w != 0 {
 		sw = int(min(w, uint32(sw)))
@@ -553,6 +563,7 @@ func (s *Screen) place(img *Image, k *imageKeys) imageError {
 		sh = int(min(h, uint32(sh)))
 	}
 	p.src = image.Rect(x, y, x+sw, y+sh)
+	nothing := sw == 0 || sh == 0 // the part is outside of the image, which is no error
 
 	cols, rows := k.get('c'), k.get('r')
 	if cols > maxImageSide || rows > maxImageSide {
@@ -570,6 +581,7 @@ func (s *Screen) place(img *Image, k *imageKeys) imageError {
 		bottom = int64(rows) * int64(ch)
 	}
 	switch { // the other side follows from the shape
+	case nothing:
 	case cols != 0 && rows == 0:
 		bottom = int64(dy) + max((right-int64(dx))*int64(sh)/int64(sw), 1)
 	case rows != 0 && cols == 0:
@@ -584,12 +596,14 @@ func (s *Screen) place(img *Image, k *imageKeys) imageError {
 	if p.id != 0 {
 		g.places = slices.DeleteFunc(g.places, func(o placement) bool { return o.img == img && o.id == p.id })
 	}
-	if len(g.places) >= s.opt.Budgets.Placements {
+	if len(g.places) >= s.opt.Budgets.Placements && !nothing {
 		g.places = slices.Delete(g.places, 0, 1)
 	}
 	s.damageAll()
 	if p.virtual {
-		g.places = append(g.places, p)
+		if !nothing {
+			g.places = append(g.places, p)
+		}
 		return imageOK
 	}
 
@@ -608,13 +622,15 @@ func (s *Screen) place(img *Image, k *imageKeys) imageError {
 		p.top = s.top - at
 	}
 	p.row, p.col = s.rowBase(g)+at, g.x
-	g.places = append(g.places, p)
+	if !nothing {
+		g.places = append(g.places, p)
+	}
 	s.pruneImages()
 	if still {
 		return imageOK
 	}
 	g.pending = false
-	g.y = min(at+p.bottom-1, s.rows-1)
+	g.y = min(at+max(p.bottom, 1)-1, s.rows-1)
 	if g.x += p.cols; g.x >= s.cols {
 		g.x = 0
 		s.index()
@@ -694,9 +710,12 @@ func (s *Screen) onScreen(g *grid, p *placement) bool {
 	return !p.virtual && y+p.bottom > 0 && y+p.top < len(g.rows)
 }
 
-// eraseImages removes what is on the screen, as clearing it does.
+// eraseImages removes what is on the screen, as clearing it does, and all images
+// that nothing shows then. kitty and Ghostty forget even those that nothing has
+// shown yet.
 func (s *Screen) eraseImages() {
 	s.g.unplace(func(p *placement) bool { return s.onScreen(s.g, p) })
+	s.g.images = slices.DeleteFunc(s.g.images, func(m *Image) bool { return !s.g.shows(m) })
 }
 
 // pruneImages removes placements whose rows the scrollback has dropped.
