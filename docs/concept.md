@@ -99,8 +99,8 @@ make the scrollback a list of blocks:
 
 - "the output of the last command", "wait for the next prompt", "is the program waiting for input": an expect API
   for tests and tools.
-- Blocks as accessibility elements (VoiceOver, UIA, AT-SPI) through the bridges lux already has. Terminals are
-  traditionally weak here.
+- Blocks as accessibility elements for VoiceOver, UIA and AT-SPI. Terminals are traditionally weak here. pinax offers the
+  tree and what is new, and hosts bring it to the system: see [0008](adr/0008-accessibility.md).
 
 Effort: low to medium.
 
@@ -128,6 +128,7 @@ Effort: low to medium.
 | input: keys (legacy, xterm modifyOtherKeys, kitty keyboard protocol), mouse (1000/1002/1003/1006), bracketed paste, focus | `pinax/input` | new |
 | recording, replay, snapshots, digests | `pinax/record` | new |
 | semantic blocks, expect API | `pinax/blocks`, `pinax/expect` | new |
+| accessibility: a tree of commands, and news to read out | `pinax/access` | new |
 | tests of terminal programs with golden files; Bubble Tea in a module of its own | `pinax/tuitest`, `pinax/tuitest/bubble` | new |
 | Unicode: grapheme clusters, cell width, generated tables | `pinax/uni` | new, generated from the Unicode Character Database; `rivo/uniseg` (as lux uses it) as test oracle only |
 | text: font loading, fallback chain, glyph atlas, colour emoji, optional shaping | `pinax/text` | new, after the example of lux; see section 5 |

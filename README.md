@@ -68,6 +68,21 @@ output, exit, err := t.Run(ctx, "go test ./...")
 This needs a shell that marks its prompts with OSC 133: fish does by itself, bash and zsh with a
 [few lines](conformance/shells). `expect` also drives full-screen programs, with `Type`, `Press` and `WaitText`.
 
+## Screen readers
+
+```go
+tree := access.Tree(s, access.Options{}) // commands with prompt, input, output, links and images
+access.Read(s, tree.Children[0].Range)
+
+var r access.Reader
+for _, n := range r.Next(s) { // when the terminal has been quiet for a moment
+	speak(n) // new text, a changed line, a command that has ended with its exit code
+}
+```
+
+The host brings this to VoiceOver, UI Automation, AT-SPI or the browser. `examples/viewer` does so with HTML. See
+[ADR 0008](docs/adr/0008-accessibility.md).
+
 ## Tests of terminal programs
 
 `tuitest` types, clicks, and compares the screen with golden files: a text for the review, with all styles, and a
