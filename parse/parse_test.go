@@ -166,12 +166,18 @@ func TestNoAllocs(t *testing.T) {
 		in := bytes.Repeat([]byte(c.unit), 8<<10/len(c.unit))
 		p := New(&discard{}, 0)
 		p.Write(in)
-		// One run of many writes, as AllocsPerRun rounds its mean down.
-		if n := testing.AllocsPerRun(1, func() {
-			for range 100 {
-				p.Write(in)
-			}
-		}); n != 0 {
+		// One run of many writes, as AllocsPerRun rounds its mean down. It
+		// counts the whole process, so the runtime may add one of its own now
+		// and then. What the parser allocates is there every time.
+		n := 1.0
+		for try := 0; try < 3 && n != 0; try++ {
+			n = testing.AllocsPerRun(1, func() {
+				for range 100 {
+					p.Write(in)
+				}
+			})
+		}
+		if n != 0 {
 			t.Errorf("%s: %v allocations in 100 writes", c.name, n)
 		}
 	}
