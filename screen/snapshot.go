@@ -18,7 +18,7 @@ var (
 
 // A snapshot starts with this and the version of Unicode. The number changes
 // with the format; docs/formats.md describes it.
-const snapshotMagic = "pinax snapshot 1\n"
+const snapshotMagic = "pinax snapshot 2\n"
 
 // clusterCode is added to the index of a cluster, to tell it from a character.
 const clusterCode = utf8.MaxRune + 1
@@ -34,7 +34,7 @@ func (s *Screen) AppendSnapshot(b []byte) []byte {
 	e.b = append(e.b, snapshotMagic...)
 	e.str(uni.Version)
 	u := s.opt.Budgets
-	e.num(s.cols, s.rows, u.String, u.Styles, u.Clusters, u.ClusterBytes, u.Links, u.LinkBytes, u.Scrollback)
+	e.num(s.cols, s.rows, u.String, u.Styles, u.Clusters, u.ClusterBytes, u.Links, u.LinkBytes, u.Scrollback, u.ImageBytes, u.Images, u.Placements)
 	e.bytes(s.parser.AppendState(nil))
 
 	e.num(len(s.links.vals))
@@ -108,6 +108,10 @@ func (s *Screen) AppendSnapshot(b []byte) []byte {
 		e.num(int(c))
 	}
 	e.marks(s.marks)
+	e.images(&s.primary)
+	e.images(&s.alternate)
+	e.upload(s.upload)
+	e.uint32(s.imageID)
 	return e.b
 }
 
@@ -179,7 +183,7 @@ func Restore(snapshot []byte, o Options) (*Screen, error) {
 	o.Cols, o.Rows = d.head()
 	o.Budgets.defaults()
 	u := o.Budgets
-	for _, want := range []int{u.String, u.Styles, u.Clusters, u.ClusterBytes, u.Links, u.LinkBytes, u.Scrollback} {
+	for _, want := range []int{u.String, u.Styles, u.Clusters, u.ClusterBytes, u.Links, u.LinkBytes, u.Scrollback, u.ImageBytes, u.Images, u.Placements} {
 		if d.num(math.MaxInt) != want && d.err == nil {
 			return nil, ErrBudgets
 		}
@@ -430,6 +434,12 @@ func (d *decoder) screen(s *Screen) {
 		s.colors.val[i] = c
 	}
 	d.marks(s)
+	used := 0
+	d.images(s, &s.primary, &used)
+	d.images(s, &s.alternate, &used)
+	d.upload(s)
+	s.imageID = d.uint32()
+	d.must(s.imageID < firstImageID)
 }
 
 func (d *decoder) modes() modeSet {

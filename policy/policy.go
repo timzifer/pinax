@@ -31,6 +31,15 @@ const (
 	// the programs of the user: file runs programs on some systems, and others
 	// have passed options to ssh or a viewer.
 	OtherLink
+	// Image is a command of the kitty graphics protocol. Ask counts as Drop, as
+	// the size of an image decides where the text after it goes. If images are
+	// dropped, the program gets no answer, as in a terminal without them.
+	Image
+	// ImageFile is an image from a file that the program names, for which Image has
+	// to be allowed too. Ask counts as Drop here as well. The program can come from
+	// anywhere, or run on another machine: a host should read only what is meant
+	// for this, and know that the content becomes part of a recording.
+	ImageFile
 
 	numClasses
 )
@@ -77,7 +86,7 @@ func (t *Table) Decide(r Request) Decision {
 // Default returns the strict default. Queries are answered, because programs
 // wait for replies. Titles and screen contents are never reported, the clipboard
 // is never read, and writing to it needs the host's consent. Links lead only to
-// web pages and mail addresses.
+// web pages and mail addresses. There are no images.
 func Default() *Table {
 	return &Table{
 		Query:          Allow,

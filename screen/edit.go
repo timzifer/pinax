@@ -318,6 +318,10 @@ func (s *Screen) scroll(top, bottom, n int, keep bool) {
 	if n == 0 {
 		return
 	}
+	if len(s.g.places) > 0 {
+		s.scrollImages(top, bottom, n, n > 0 && keep && top == 0 && s.g == &s.primary && s.left == 0 && s.right == s.cols-1)
+		s.damageAll()
+	}
 	b := s.blank()
 	rows := s.g.rows[top : bottom+1]
 	if s.left == 0 && s.right == s.cols-1 {
@@ -675,10 +679,11 @@ func (s *Screen) eraseDisplay(how int, selective bool) {
 	case 2:
 	case 3:
 		s.hist.clear()
+		s.pruneImages()
 		return
 	case 22: // kitty: clear, but keep the text in the scrollback
 		n := s.rows
-		for n > 0 && !hasText(s.g.rows[n-1].cells) {
+		for n > 0 && !hasText(s.g.rows[n-1].cells) && !s.covered(s.g, n-1) {
 			n--
 		}
 		if s.g == &s.primary {
@@ -693,6 +698,7 @@ func (s *Screen) eraseDisplay(how int, selective bool) {
 			s.eraseMarks(s.g.y, s.g.x)
 		case 2, 22:
 			s.eraseMarks(0, -1)
+			s.eraseImages()
 		}
 	}
 	for y := lo; y < hi; y++ {

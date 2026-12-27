@@ -25,6 +25,7 @@ wasm: ## the core builds for every kind of target
 fuzz:
 	go test ./parse -run '^$$' -fuzz FuzzChunks -fuzztime $(FUZZTIME)
 	go test ./screen -run '^$$' -fuzz FuzzScreen -fuzztime $(FUZZTIME)
+	go test ./screen -run '^$$' -fuzz FuzzImages -fuzztime $(FUZZTIME) -fuzzminimizetime 5x
 	go test ./screen -run '^$$' -fuzz FuzzRestore -fuzztime $(FUZZTIME) -fuzzminimizetime 5x
 	go test ./record -run '^$$' -fuzz FuzzOpen -fuzztime $(FUZZTIME) -fuzzminimizetime 5x
 	go test ./screen -run '^$$' -fuzz FuzzReplies -fuzztime $(FUZZTIME) -fuzzminimizetime 5x

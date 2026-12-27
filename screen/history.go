@@ -166,4 +166,5 @@ func (s *Screen) save(n int) {
 		r := &s.primary.rows[i]
 		s.hist.push(r.cells, r.wrapped)
 	}
+	s.pruneImages()
 }

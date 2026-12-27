@@ -1,5 +1,10 @@
 package screen
 
+import (
+	"cmp"
+	"slices"
+)
+
 // Resize changes the size, as in Ghostty. On the primary screen, lines that
 // were wrapped are wrapped anew, unless the program has turned wrapping off.
 // Rows that no longer fit go to the scrollback, and come back from there if the
@@ -110,7 +115,7 @@ func (s *Screen) setRows(g *grid, n int, pullRows bool) {
 	if n < old {
 		// Empty rows at the bottom go first, then rows at the top.
 		end := old
-		for end > n && end-1 != g.y && !(g.saved.set && end-1 == g.saved.y) && !hasText(g.rows[end-1].cells) {
+		for end > n && end-1 != g.y && !(g.saved.set && end-1 == g.saved.y) && !hasText(g.rows[end-1].cells) && !s.covered(g, end-1) {
 			end--
 		}
 		top := end - n
@@ -123,6 +128,14 @@ func (s *Screen) setRows(g *grid, n int, pullRows bool) {
 			rows[i].wrapped = g.rows[top+i].wrapped
 		}
 		g.move(-top)
+		if g == &s.alternate && len(g.places) > 0 {
+			for i := range g.places {
+				p := &g.places[i]
+				p.row -= top
+				p.top = max(p.top, -p.row)
+			}
+			g.unplace(func(p *placement) bool { return !p.virtual && (p.top >= p.bottom || p.row+p.top >= n) })
+		}
 	} else {
 		pull := 0
 		if pullRows {
@@ -226,7 +239,8 @@ func (s *Screen) reflow(cols, y int) {
 	remaining := max(rows-1-y, 0)
 	wraps := 0 // rows from the top of the screen to the cursor that continue a line
 	before := false
-	shell, base := s.marks, s.hist.base
+	shell, base := s.markImages(), s.hist.base
+	followed := shell
 	shell = follow(shell, base-1, MaxSize, Pos{})
 	for y := range held + rows {
 		var cells []Cell
@@ -250,6 +264,14 @@ func (s *Screen) reflow(cols, y int) {
 				continue
 			}
 			n = max(n, marks[i].x+1)
+		}
+		for _, m := range shell {
+			if m.Pos.Row > base+y {
+				break
+			}
+			if m.Kind == imageMark {
+				n = max(n, m.Pos.Col+1)
+			}
 		}
 		if n == 0 {
 			// Even if the row before is marked as going on: this one was moved
@@ -375,4 +397,52 @@ func (s *Screen) reflow(cols, y int) {
 	}
 	f.to.spare = nil
 	s.hist = f.to
+	s.moveImages(followed)
+}
+
+// imageMark is the Kind of a mark for the place of an image, with its index in
+// Exit. Such marks exist only during a reflow.
+const imageMark = CommandEnd + 1
+
+// markImages returns the marks of the shell and those of images on the primary
+// screen, in order. Images whose first row the scrollback has dropped go, as
+// there is nothing left to tell where they belong.
+func (s *Screen) markImages() []Mark {
+	g := &s.primary
+	g.unplace(func(p *placement) bool { return !p.virtual && p.row < s.hist.base })
+	marks := s.marks
+	for i, p := range g.places {
+		if !p.virtual {
+			if len(marks) == len(s.marks) {
+				marks = slices.Clone(marks)
+			}
+			marks = append(marks, Mark{Kind: imageMark, Pos: Pos{p.row, p.col}, Exit: i})
+		}
+	}
+	if len(marks) > len(s.marks) {
+		slices.SortStableFunc(marks, func(a, b Mark) int {
+			return cmp.Or(cmp.Compare(a.Pos.Row, b.Pos.Row), cmp.Compare(a.Pos.Col, b.Pos.Col))
+		})
+	}
+	return marks
+}
+
+// moveImages takes the places after the reflow from the marks.
+func (s *Screen) moveImages(marks []Mark) {
+	if len(marks) == len(s.marks) {
+		return
+	}
+	s.marks = s.marks[:0]
+	for _, m := range marks {
+		if m.Kind == imageMark {
+			p := &s.primary.places[m.Exit]
+			p.row, p.col = m.Pos.Row, m.Pos.Col
+		} else {
+			s.marks = append(s.marks, m)
+		}
+	}
+	end := s.hist.end() + len(s.primary.rows)
+	s.primary.unplace(func(p *placement) bool { return !p.virtual && p.row >= end })
+	s.pruned = -1
+	s.pruneImages()
 }

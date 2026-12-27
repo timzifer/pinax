@@ -344,3 +344,64 @@ func BenchmarkRecord(b *testing.B) {
 		r.Write(in)
 	}
 }
+
+// TestImageFiles checks that a recording holds the files, and playing it needs
+// none.
+func TestImageFiles(t *testing.T) {
+	p := policy.Default()
+	p[policy.Image], p[policy.ImageFile] = policy.Allow, policy.Allow
+	pixels := bytes.Repeat([]byte{9, 8, 7}, 20*20)
+	reads := 0
+	for name, pol := range map[string]policy.Policy{"table": p, "code": code{p}} {
+		var out bytes.Buffer
+		r, err := record.New(&out, screen.Options{Cols: 20, Rows: 5, CellWidth: 10, CellHeight: 20, Policy: pol, ImageFile: func(f screen.ImageFile) ([]byte, error) {
+			reads++
+			if f.Path != "/a" {
+				return nil, errors.New("no")
+			}
+			return pixels, nil
+		}}, record.Options{Keyframe: 100})
+		if err != nil {
+			t.Fatal(err)
+		}
+		const cmd = "\x1b_Ga=T,t=f,f=24,s=20,v=20,i=%;" // the paths are /a and /b
+		one := strings.Replace(cmd, "%", "1", 1) + "L2E=\x1b\\" + strings.Replace(cmd, "%", "2", 1) + "L2I=\x1b\\"
+		r.Write([]byte(one + "text" + one))
+		r.Digest()
+		r.Write([]byte(strings.Repeat("more ", 50) + one))
+		if err := r.Close(); err != nil {
+			t.Fatal(err)
+		}
+		before := reads
+		play, err := record.Open(bytes.NewReader(out.Bytes()), int64(out.Len()), record.PlayOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for range 2 {
+			for {
+				if _, err := play.Next(); err == io.EOF {
+					break
+				} else if err != nil {
+					t.Fatal(name, err)
+				}
+			}
+			var shown []screen.ImagePart
+			first, end := play.Screen().Rows()
+			for row := first; row < end; row++ {
+				shown = play.Screen().AppendImages(shown, row)
+			}
+			if play.Screen().Digest() != r.Screen().Digest() || len(shown) != 1 {
+				t.Error(name, "played to another screen, with", len(shown), "images")
+			}
+			if err := play.Seek(0); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if reads != before || before == 0 {
+			t.Error(name, "playing reads files")
+		}
+	}
+}
+
+// code is a policy that is not a table.
+type code struct{ policy.Policy }

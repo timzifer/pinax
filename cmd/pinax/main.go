@@ -20,6 +20,7 @@ import (
 
 	"github.com/timzifer/pinax/export"
 	"github.com/timzifer/pinax/fonts"
+	"github.com/timzifer/pinax/policy"
 	"github.com/timzifer/pinax/record"
 	"github.com/timzifer/pinax/render"
 	"github.com/timzifer/pinax/screen"
@@ -45,6 +46,7 @@ func run() error {
 	at := flag.Duration("at", 1<<62, "time to draw of a recording; the default is its end")
 	view := flag.String("view", "", "size to show the terminal in, such as 50x30, without changing it")
 	speed := flag.Float64("speed", 1, "speed of an animation")
+	images := flag.Bool("images", false, "show images sent with the kitty graphics protocol, but none from files")
 	ligatures := flag.Bool("ligatures", false, "join characters such as -> if the font does")
 	flag.Parse()
 
@@ -95,7 +97,11 @@ func run() error {
 	} else if animate {
 		return errors.New("an animation needs a recording as input")
 	} else {
-		s = screen.New(screen.Options{Cols: *cols, Rows: *rows, CellWidth: w, CellHeight: h})
+		p := policy.Default()
+		if *images {
+			p[policy.Image] = policy.Allow
+		}
+		s = screen.New(screen.Options{Cols: *cols, Rows: *rows, CellWidth: w, CellHeight: h, Policy: p})
 		if *crlf {
 			s.Write([]byte("\x1b[20h"))
 		}

@@ -9,7 +9,7 @@ PNG, GIF and PDF. No cgo, every GOOS/GOARCH including WebAssembly, every bound o
 Zero-allocation parsing and steady-state screen updates with warmed caches ([what that covers](#allocations)).
 
 > **Status: early.** The first release is v0.1.0, and the API may still change before v1. The terminal model and the
-> renderer work: parser, screen, scrollback, reflow, grapheme clusters, selection, search, drawing to pixels and PNG,
+> renderer work: parser, screen, scrollback, reflow, grapheme clusters, selection, search, images, drawing to pixels and PNG,
 > exact recording, input, the policy, blocks of commands, GIF and PDF. See [docs/concept.md](docs/concept.md) for the plan and
 > [docs/deviations.md](docs/deviations.md) for differences from xterm and Ghostty.
 
@@ -113,6 +113,29 @@ b = input.AppendPaste(b, clipboard, input.StateOf(s)) // ask first if input.Past
 The program chooses the encoding: classic keys, xterm's modifyOtherKeys, all of the kitty keyboard protocol, and the
 mouse in every common mode and format. Keys have the names of the browser's `KeyboardEvent.code`.
 
+## Images
+
+```go
+p := policy.Default()
+p[policy.Image] = policy.Allow
+s := screen.New(screen.Options{Cols: 80, Rows: 24, Policy: p, CellWidth: w, CellHeight: h}) // of r.Cell()
+```
+
+Programs then can show PNG, RGB and RGBA images with the
+[kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/), also with Unicode placeholders, as in tmux.
+Images scroll and reflow with the text, and are in pictures, GIF, PDF, snapshots and recordings. Animations and relative
+placements are missing.
+
+An image can also come from a file that the program names. As the name can come from anyone, pinax never opens it. A host
+can, and `imagefile` does so only in chosen directories:
+
+```go
+p[policy.ImageFile] = policy.Allow
+opt.ImageFile = imagefile.Dirs{Temporary: []string{os.TempDir()}}.Read
+```
+
+The content becomes part of a recording.
+
 ## Hostile output
 
 What a program prints can come from anyone, so everything that reaches beyond the screen passes a
@@ -125,6 +148,7 @@ What a program prints can come from anyone, so everything that reaches beyond th
 | writing the clipboard | only if the host agrees |
 | links | `http`, `https` and `mailto`, with visible characters only |
 | titles, notifications, directory | without control characters and marks that turn text around |
+| images | only if the host turns them on, and from files only if it reads them itself |
 | files, printing, remote control, moving the window | not implemented |
 
 Replies come as effects, and the host decides whether to send them. It should not wait for the program to read them

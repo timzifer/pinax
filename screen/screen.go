@@ -16,6 +16,9 @@ import (
 // MaxSize is the largest number of columns or rows.
 const MaxSize = 4096
 
+// DefaultImageBytes is the default of Budgets.ImageBytes.
+const DefaultImageBytes = 64 << 20
+
 // Budgets bound the memory of a screen. A zero field means its default.
 type Budgets struct {
 	// String is the longest OSC, DCS or APC content in bytes.
@@ -35,6 +38,12 @@ type Budgets struct {
 	// Scrollback is the memory for rows that scrolled off the top in bytes. A
 	// negative value turns the scrollback off.
 	Scrollback int
+	// ImageBytes is the memory for images, both screens together, with four bytes
+	// for a pixel. An image that is still being sent can take as much again.
+	ImageBytes int
+	// Images is the number of images, and Placements how often each of the two
+	// screens can show them. If there are more, the oldest go.
+	Images, Placements int
 }
 
 func (b *Budgets) defaults() {
@@ -49,6 +58,9 @@ func (b *Budgets) defaults() {
 	def(&b.ClusterBytes, 128)
 	def(&b.Links, 1<<12)
 	def(&b.LinkBytes, 2083)
+	def(&b.ImageBytes, DefaultImageBytes)
+	def(&b.Images, 1<<10)
+	def(&b.Placements, 1<<10)
 	if b.Scrollback == 0 {
 		b.Scrollback = 10 << 20
 	}
@@ -69,11 +81,16 @@ type Options struct {
 	// must not call back into the Screen.
 	Effect func(*Effect)
 	// CellWidth and CellHeight are the size of a cell in pixels, for programs
-	// that ask. Zero means unknown.
+	// that ask, and for images, which need them. Zero means unknown.
 	CellWidth, CellHeight int
 	// Colors are the colours of the host, for programs that ask: the palette,
 	// then Foreground, Background and CursorColor. The default is DefaultColors.
 	Colors *Colors
+	// ImageFile reads a file that the program names as the source of an image, if
+	// policy.ImageFile allows it. Without it there are no images from files. It is
+	// called while Write runs, which waits for it, and must not call back into the
+	// Screen. The program does not learn what an error says.
+	ImageFile func(ImageFile) ([]byte, error)
 }
 
 // EffectKind is the type of an Effect.
@@ -162,7 +179,9 @@ type grid struct {
 	saved   savedCursor
 	iso     bool // the last protection was SPA, which every erase respects
 	kitty   [8]uint8
-	nkitty  int // index of the current entry
+	nkitty  int      // index of the current entry
+	images  []*Image // the oldest first
+	places  []placement
 }
 
 // CursorShape is the shape a program has chosen with DECSCUSR.
@@ -223,6 +242,10 @@ type Screen struct {
 	penID, blankID uint32
 	penOK          bool
 	recent         [1 << recentBits]uint32 // indices of styles, by hash
+
+	upload  *upload // the image being sent, if any
+	imageID uint32  // for the next image without an id
+	pruned  int     // the base of the scrollback at the last pruneImages
 
 	buf   []byte
 	event Effect // the one that Options.Effect is called with
@@ -392,6 +415,7 @@ func (s *Screen) reset() {
 	s.title, s.icon, s.dir = s.title[:0], s.icon[:0], s.dir[:0]
 	s.colors = colors{}
 	s.marks = s.marks[:0]
+	s.upload, s.imageID = nil, 0
 	s.penOK = false
 	s.resetMargins()
 	s.damageAll()
@@ -441,6 +465,7 @@ func (s *Screen) collect() {
 			return
 		}
 		s.hist.drop()
+		s.pruneImages()
 	}
 }
 

@@ -75,7 +75,8 @@ and asks a policy what to do with each class:
 | links | OSC 8, web and mail apart from all others | allow, drop |
 | notifications | OSC 9, 777; 99 later | pass up, ask, drop |
 | titles, icons | OSC 0/1/2, title reporting | set, set but never report, drop |
-| transfer, graphics | kitty graphics, sixel, iTerm2 file transfer | later: off by default |
+| images | kitty graphics, and apart from it images from files | allow, drop; off by default ([0007](adr/0007-kitty-graphics.md)) |
+| transfer | iTerm2 file transfer, sixel | not implemented |
 
 The policy is a small Go interface with a strict default. A program can supply a compiled policy module (for
 example a starc module), so the rules can be reviewed and signed like any other
@@ -114,7 +115,7 @@ Effort: low to medium.
 
 - A terminal application. pinax ships examples and a test viewer, not a product.
 - PTY handling, process control, session holding, transport. Those are the user's: a session holder, an app, a CI tool.
-- Image protocols (sixel, kitty graphics) in the first version.
+- Image protocols in the first version. The kitty graphics protocol came after it, see [0007](adr/0007-kitty-graphics.md).
 - Nothing specific to one user. Digests and the policy are general features.
 
 ## 4. Architecture
@@ -203,9 +204,9 @@ Taking code over therefore means the owner relicenses those parts under MIT.
 second consumer actually imports it. The move is then mechanical.
 
 **Unify the font stack while taking it over.** lux reads and rasterizes glyphs through `golang.org/x/image`
-(`font/opentype`, `sfnt`, `vector`), and cera through go-opentype/opentype and stilus. pinax reads and shapes with
-go-text/typesetting, which was measured to be 9 to 23 times as fast as go-opentype (`docs/adr/0003-fonts.md`), and
-rasterizes with stilus. Every cluster is shaped on its own; ligatures across cells are to come (#6).
+(`font/opentype`, `sfnt`, `vector`), and cera through go-opentype/opentype and stilus. pinax first read and shaped with
+go-text/typesetting, which was measured to be 9 to 23 times as fast as go-opentype
+([0003](adr/0003-fonts.md)). forma has replaced it ([0005](adr/0005-forma.md)); stilus rasterizes.
 
 ## 6. Dependencies
 
