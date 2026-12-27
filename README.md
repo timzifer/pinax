@@ -8,7 +8,7 @@ A terminal emulator core in pure Go: parser, screen model, input encoding, recor
 PNG, GIF and PDF. No cgo, every GOOS/GOARCH including WebAssembly, every bound on work and memory budgeted.
 Zero-allocation parsing and steady-state screen updates with warmed caches ([what that covers](#allocations)).
 
-> **Status: early.** The first release is v0.1.0, and the API may still change before v1. The terminal model and the
+> **Status: early.** The API may still change before v1. The terminal model and the
 > renderer work: parser, screen, scrollback, reflow, grapheme clusters, selection, search, images, drawing to pixels and PNG,
 > exact recording, input, the policy, blocks of commands, GIF and PDF. See [docs/concept.md](docs/concept.md) for the plan and
 > [docs/deviations.md](docs/deviations.md) for differences from xterm and Ghostty.
