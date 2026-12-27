@@ -36,6 +36,19 @@ These are pinax's own choice:
 | wide cluster in a region of one column, mode 2027 on | stays narrow | moves on without end of the row | no half characters |
 | mark of the empty cell where a wide character wrapped | cleared with the character | in some cases kept or lost | not visible |
 
+Images, compared on 2026-12-27 with 205 commands in kitty 0.41.1 and Ghostty 1.4.0: replies and cursor in both, pictures in
+kitty only. Where both agree, pinax does the same, except for the codes of some errors. Where they do not:
+
+| case | pinax | kitty | Ghostty |
+|---|---|---|---|
+| image at the bottom of a scrolling region | scrolls the region | goes on below it | as pinax |
+| reverse index at the top | the image moves with the text | as pinax | the image stays |
+| ED 3 | keeps images on the screen | removes all | as pinax |
+| up to 10 bytes too many in raw pixels | accepted | as pinax | an error |
+| unknown key in a command | ignored | the command is dropped | as pinax |
+| rows of a part without `r` | from its height | sometimes one more | as pinax |
+| two images with the same z-index | the higher id is in front, as the protocol says | the order may differ | not looked at |
+
 Input and links:
 
 | case | pinax | Ghostty | why |

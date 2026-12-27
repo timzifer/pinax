@@ -320,6 +320,19 @@ func (s *Screen) scroll(top, bottom, n int, keep bool) {
 	}
 	if len(s.g.places) > 0 {
 		s.scrollImages(top, bottom, n, n > 0 && keep && top == 0 && s.g == &s.primary && s.left == 0 && s.right == s.cols-1)
+	}
+	s.scrollRows(top, bottom, n, keep)
+}
+
+// scrollRows is scroll without the images, which stay when lines are inserted or
+// deleted, as in kitty and Ghostty.
+func (s *Screen) scrollRows(top, bottom, n int, keep bool) {
+	height := bottom - top + 1
+	n = clamp(n, -height, height)
+	if n == 0 {
+		return
+	}
+	if len(s.g.places) > 0 {
 		s.damageAll()
 	}
 	b := s.blank()
@@ -575,7 +588,7 @@ func (s *Screen) insertLines(n int) {
 	if s.g.y < s.top || s.g.y > s.bottom || !s.inMargins() {
 		return
 	}
-	s.scroll(s.g.y, s.bottom, -n, false)
+	s.scrollRows(s.g.y, s.bottom, -n, false)
 	s.g.x, s.g.pending = s.left, false
 }
 
@@ -583,7 +596,7 @@ func (s *Screen) deleteLines(n int) {
 	if s.g.y < s.top || s.g.y > s.bottom || !s.inMargins() {
 		return
 	}
-	s.scroll(s.g.y, s.bottom, n, false)
+	s.scrollRows(s.g.y, s.bottom, n, false)
 	s.g.x, s.g.pending = s.left, false
 }
 
