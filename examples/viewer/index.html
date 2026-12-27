@@ -8,7 +8,8 @@
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body { display: flex; flex-direction: column; background: #000; color: #ddd; font: 14px system-ui, sans-serif; }
-  #room { flex: 1; min-height: 0; overflow: auto; touch-action: none; }
+  main { flex: 1; min-height: 0; display: flex; position: relative; }
+  #room { flex: 1; min-width: 0; overflow: auto; touch-action: none; }
   canvas { display: block; }
   form { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 10px; background: #1c1c1e; }
   button, select { font: inherit; color: inherit; background: #333; border: 1px solid #555; border-radius: 6px; min-height: 32px; padding: 0 10px; }
@@ -17,10 +18,17 @@
   output { font-variant-numeric: tabular-nums; }
   #error { padding: 10px; color: #f99; }
   [hidden] { display: none; }
+  .heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .heard pre { white-space: pre-wrap; }
 </style>
 </head>
 <body>
-<div id="room"><canvas id="screen" role="img" aria-label="Terminal"></canvas></div>
+<main>
+  <div id="room"><canvas id="screen" aria-hidden="true"></canvas></div>
+  <!-- What the canvas shows, for screen readers: the text to walk through, and what is new. -->
+  <section id="text" class="heard" aria-label="Terminal"></section>
+  <div id="news" class="heard" role="log" aria-label="New in the terminal"></div>
+</main>
 <p id="error" role="alert" hidden></p>
 <form>
   <button id="play" type="button">Pause</button>

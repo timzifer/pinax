@@ -11,6 +11,8 @@ import (
 	"syscall/js"
 	"time"
 
+	"github.com/timzifer/pinax/access"
+	"github.com/timzifer/pinax/blocks"
 	"github.com/timzifer/pinax/fonts"
 	"github.com/timzifer/pinax/record"
 	"github.com/timzifer/pinax/render"
@@ -39,12 +41,18 @@ type viewer struct {
 	last    float64
 	playing bool
 	changed bool
+
+	// For screen readers.
+	text, news js.Value
+	reader     access.Reader
+	quiet      float64 // when the terminal changed last
+	unread     bool
 }
 
 func main() {
 	doc := js.Global().Get("document")
 	id := func(s string) js.Value { return doc.Call("getElementById", s) }
-	v := &viewer{doc: doc, room: id("room"), canvas: id("screen"), slider: id("time"), clock: id("clock"), button: id("play"), playing: true}
+	v := &viewer{doc: doc, room: id("room"), canvas: id("screen"), slider: id("time"), clock: id("clock"), button: id("play"), text: id("text"), news: id("news"), playing: true}
 	v.ctx = v.canvas.Call("getContext", "2d")
 	if err := v.open(); err != nil {
 		js.Global().Call("fail", err.Error())
@@ -191,7 +199,8 @@ func (v *viewer) seek(seconds float64) {
 	v.now = time.Duration(min(seconds, v.p.Duration().Seconds()) * float64(time.Second))
 	v.tell()
 	v.check(v.p.Seek(v.now))
-	v.changed = true
+	v.changed, v.unread = true, true
+	v.reader = access.Reader{} // a jump is no news
 }
 
 // check shows an error and stops.
@@ -222,14 +231,80 @@ func (v *viewer) frame(ms float64) {
 				v.check(err)
 				break
 			}
-			v.changed = true
+			v.changed, v.unread, v.quiet = true, true, ms
 		}
 		v.tell()
+	}
+	if v.unread && ms-v.quiet > 150 {
+		v.unread = false
+		v.read()
 	}
 	if v.changed && !(v.playing && v.p.Screen().Held()) {
 		v.changed = false
 		v.draw()
 	}
+}
+
+// read brings what screen readers find up to date. Nothing but text and checked
+// links comes from the session.
+func (v *viewer) read() {
+	s := v.p.Screen()
+	element := func(to js.Value, name, text string) js.Value {
+		e := v.doc.Call("createElement", name)
+		e.Set("textContent", text)
+		to.Call("append", e)
+		return e
+	}
+	for _, n := range v.reader.Next(s) {
+		text := n.Text
+		switch n.Kind {
+		case access.Typed:
+			continue
+		case access.Ended:
+			if n.Exit <= 0 {
+				continue
+			}
+			text = fmt.Sprintf("%s failed with %d", n.Text, n.Exit)
+		case access.Entered:
+			text = "Full screen"
+		case access.Left:
+			text = "Back at the shell"
+		}
+		if n.Skipped > 0 {
+			text = fmt.Sprintf("%d more lines, then %s", n.Skipped, text)
+		}
+		element(v.news, "p", text)
+	}
+	for v.news.Get("childElementCount").Int() > 20 {
+		v.news.Get("firstElementChild").Call("remove")
+	}
+
+	all := v.doc.Call("createDocumentFragment")
+	var add func(n access.Node)
+	add = func(n access.Node) {
+		switch n.Role {
+		case access.Command:
+			title := n.Name
+			if title == "" {
+				title = "Prompt"
+			}
+			if n.State == blocks.Done && n.Exit > 0 {
+				title += fmt.Sprintf(", failed with %d", n.Exit)
+			}
+			element(all, "h2", title)
+		case access.Output, access.Text:
+			element(all, "pre", access.Plain(access.Read(s, n.Range)))
+		case access.Link:
+			element(all, "a", n.Name).Set("href", n.URI)
+		case access.Image:
+			element(all, "p", fmt.Sprintf("Image, %d by %d pixels", n.Width, n.Height))
+		}
+		for _, c := range n.Children {
+			add(c)
+		}
+	}
+	add(access.Tree(s, access.Options{Commands: 20}))
+	v.text.Call("replaceChildren", all)
 }
 
 // tell shows the time.
