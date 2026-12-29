@@ -3,6 +3,9 @@
 [![CI](https://github.com/timzifer/pinax/actions/workflows/ci.yml/badge.svg)](https://github.com/timzifer/pinax/actions/workflows/ci.yml)
 [![Conformance](https://github.com/timzifer/pinax/actions/workflows/conformance.yml/badge.svg)](https://github.com/timzifer/pinax/actions/workflows/conformance.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/timzifer/pinax.svg)](https://pkg.go.dev/github.com/timzifer/pinax)
+[![Release](https://img.shields.io/github/v/release/timzifer/pinax?sort=semver)](https://github.com/timzifer/pinax/releases)
+[![Go version](https://img.shields.io/github/go-mod/go-version/timzifer/pinax)](go.mod)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A terminal emulator core in pure Go: parser, screen model, input encoding, recording and a renderer to pixels,
 PNG, GIF and PDF. No cgo, every GOOS/GOARCH including WebAssembly, every bound on work and memory budgeted.
