@@ -126,10 +126,7 @@ func (r *Reader) Next(s *screen.Screen) []News {
 
 // printed returns the text between two places, with the ends of commands in it.
 func (r *Reader) printed(s *screen.Screen, from, to screen.Pos) (news []News) {
-	most := r.Rows
-	if most <= 0 {
-		most = 25
-	}
+	most := r.rows()
 	skipped := 0
 	if first := to.Row - most + 1; from.Row < first {
 		skipped = first - from.Row
@@ -148,7 +145,7 @@ func (r *Reader) printed(s *screen.Screen, from, to screen.Pos) (news []News) {
 		if from.Before(b.Range().End) {
 			print(b.Range().End)
 		}
-		news = append(news, News{Kind: Ended, Text: b.Line, Exit: b.Exit})
+		news = append(news, r.end(b))
 	}
 	print(to)
 	return news
@@ -157,9 +154,24 @@ func (r *Reader) printed(s *screen.Screen, from, to screen.Pos) (news []News) {
 // commands returns the commands that have ended since.
 func (r *Reader) commands(s *screen.Screen) (news []News) {
 	for _, b := range r.finished(s) {
-		news = append(news, News{Kind: Ended, Text: b.Line, Exit: b.Exit})
+		news = append(news, r.end(b))
 	}
 	return news
+}
+
+// end returns the news that b has ended. A command can have many rows too.
+func (r *Reader) end(b blocks.Block) News {
+	lines := strings.Split(strings.Trim(Plain(b.Line), " \n"), "\n")
+	skipped := max(0, len(lines)-r.rows())
+	return News{Kind: Ended, Text: strings.Join(lines[skipped:], "\n"), Exit: b.Exit, Skipped: skipped}
+}
+
+// rows returns the largest number of rows to read out at once.
+func (r *Reader) rows() int {
+	if r.Rows <= 0 {
+		return 25
+	}
+	return r.Rows
 }
 
 func (r *Reader) finished(s *screen.Screen) (done []blocks.Block) {

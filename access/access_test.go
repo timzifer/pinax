@@ -89,6 +89,13 @@ func TestReader(t *testing.T) {
 			{run + "a.go\r\n" + ends(0) + prompt, `printed"a.go" ended"l"0 printed"$"`},
 			{"x" + run + ends(127) + prompt, `printed"x" ended"x"127 printed"$"`},
 		}},
+		{"a command of many rows", []step{
+			{prompt + "cat <<E\r\na\r\nb\r\nc\r\nE" + run + ends(0), `printed"c\nE"+3 ended"b\nc\nE"0+2`},
+		}},
+		{"a command with empty rows", []step{
+			{prompt + "ls" + strings.Repeat("\r\n", 4) + "\x1b]133;C\a" + ends(0), `printed+2 ended"ls"0`},
+		}},
+		{"a command with pictures", []step{{prompt + "ls ── x" + run + ends(0), `printed"$ ls x" ended"ls x"0`}}},
 		{"progress", []step{{"10%", `printed"10%"`}, {"\r20%", `line"20%"`}, {"\r100% done\r\nnext", `printed"100% done\nnext"`}}},
 		{"much", []step{{strings.Repeat("x\r\n", 9) + "end", `printed"x\nx\nend"+7`}}},
 		{"cleared", []step{{"a\r\nb\r\n", `printed"a\nb"`}, {"\x1b[2J\x1b[H$ ", `line"$"`}, {"c\r\n", `printed"c"`}}},
@@ -155,6 +162,7 @@ func TestPlain(t *testing.T) {
 func FuzzReader(f *testing.F) {
 	f.Add([]byte(prompt+"ls"+run+"a\r\n"+ends(0)+prompt), uint8(9), uint8(4))
 	f.Add([]byte("\x1b[?1049hx\x1b[?1049l\x1b[2J\x1b[3J\x1bc\x1b]8;;http://a\x1b\\link"), uint8(3), uint8(2))
+	f.Add([]byte(prompt+"ls\n\n\n\n\n\n\n\x1b]133;C\a"+ends(0)), uint8(9), uint8(8))
 	f.Fuzz(func(t *testing.T, in []byte, cols, rows uint8) {
 		s := terminal(int(cols%30)+1, int(rows%9)+1, "")
 		r := Reader{Rows: 3}
