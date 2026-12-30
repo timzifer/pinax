@@ -58,7 +58,7 @@ jobs:
           load: true
           cache-from: type=gha,scope=apps
           cache-to: type=gha,scope=apps,mode=max
-      - run: make compare FUZZTIME=${{ github.event_name == 'schedule' && '10m' || '30s' }}
+      - run: make compare FUZZTIME=${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '10m' || '30s' }}
 
   fuzz:
     name: Fuzz

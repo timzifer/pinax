@@ -61,8 +61,9 @@ esctest: ## run esctest2 with pinax as the terminal
 
 conformance: oracle compare
 
+# Five tests run for FUZZTIME each, side by side only as far as there are CPUs.
 compare: ## conformance with containers that are already built
-	cd conformance && go vet ./... && PINAX_FUZZTIME=$(FUZZTIME) go test -count=1 ./...
+	cd conformance && go vet ./... && PINAX_FUZZTIME=$(FUZZTIME) go test -count=1 -timeout 45m ./...
 	mkdir -p conformance/out && cd export/pdf && go test -count=1 . -run TestSession -out "$(CURDIR)/conformance/out/session.pdf"
 	docker run --rm -v "$(CURDIR)/conformance/out:/w" pinax-pdf qpdf --check session.pdf
 
